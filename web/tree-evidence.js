@@ -126,8 +126,10 @@
   const fieldOf=r=>REC()?.fieldTrunk?.(numberOf(r))||null;
   const tallM=()=>REC()?.TALL_M??55;
   const tallText=()=>REC()?.TALL_TEXT||'unusually tall for Auckland: possibly a power line, structure or noise; not used in rankings';
-  // Release 6.3: the height check in the record (height_check: implausible or check) flags the height instead.
-  const checked=r=>['implausible','check'].includes(r.datasets?.height_check?.level)?r.datasets.height_check.level:null;
+  // Release 6.3: the height check in the record (height_check: implausible or check) flags the height instead. Release 6.4's
+  // re-run height check (checks_v64, check "height"), where a record carries one, replaces it, a cleared check included.
+  const heightRow=r=>{const rows=r.datasets?.checks_v64;return (Array.isArray(rows)?rows:rows?[rows]:[]).find(x=>x?.check==='height')||r.datasets?.height_check||null;};
+  const checked=r=>{const h=heightRow(r);return ['implausible','check'].includes(h?.level)?h.level:null;};
   const flagged=r=>{if(checked(r))return true;const h=explain(r).height;return !r.datasets?.size&&h!==null&&h>=tallM();};
   function cell([label,est,read],r){
     const v=read(r);if(v===DASH||!flagged(r))return v;

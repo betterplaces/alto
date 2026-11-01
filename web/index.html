@@ -848,8 +848,8 @@
             </div>
           </div>
           <div hidden>
-            <label>Canopy growth · 2016→2024</label>
-            <div id="growthToggles" class="growth-toggles"></div>
+            <span id="growthTogglesTitle">Canopy growth · 2016→2024</span>
+            <div id="growthToggles" class="growth-toggles" role="group" aria-labelledby="growthTogglesTitle"></div>
           </div>
         </section>
 
@@ -1016,7 +1016,8 @@
 
       <h3>Release totals</h3>
       <section class="stats" aria-label="Auckland release totals">
-        <div class="stat"><strong id="visibleCount">…</strong><span>map markers</span></div>
+        <div class="stat"><strong id="visibleCount">…</strong><span id="visibleCountLabel">map markers</span></div>
+        <div class="stat" hidden><strong id="notCountedCount">…</strong><span id="notCountedLabel">map markers not counted as separate trees</span></div>
         <div class="stat"><strong id="crownCount">…</strong><span>LiDAR crowns 3 m or taller</span></div>
         <div class="stat"><strong id="inferredCount">…</strong><span>markers found in the 2024 LiDAR survey</span></div>
         <div class="stat"><strong id="protectedCount">…</strong><span>map markers linked to Schedule 10</span></div>
@@ -1050,7 +1051,7 @@
 
       <h3>Sources and credits</h3>
       <p>Developed by the <a class="about-link" href="https://betterplaces.blogs.auckland.ac.nz" target="_blank" rel="noopener">Better Places Lab</a> (Dr Timothy F. Welch), <span lang="mi">Te Pare</span> School of Architecture and Planning, <span lang="mi">Waipapa Taumata Rau</span> | University of Auckland.</p>
-      <p>Tree records from Auckland Council: the tree register, including Auckland Transport and Parks trees (retrieved June 2026), the Unitary Plan notable trees, and kauri survey records (Bio Info Team, Environmental Services; not a complete record, verify before relying on it); and © <a class="about-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). LiDAR surveys of 2013, 2016–18 and 2024 and aerial photographs since 2010, licensed by Auckland Council, Regional Software Holdings Limited and others, sourced from <span lang="mi">Toitū Te Whenua</span> LINZ (CC BY 4.0). Parcels and building outlines from LINZ (CC BY 4.0); conservation land, Crown Copyright: Department of Conservation <span lang="mi">Te Papa Atawhai</span> 2026 (CC BY 4.0); local boards from Stats NZ – <span lang="mi">Tatauranga Aotearoa</span> (CC BY 4.0). Basemaps: Powered by <a class="about-link" href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>, and © OpenStreetMap contributors. Species references from i-Tree (USDA Forest Service and cooperators). Photographs from KYTE contributors. Some tree pages link to the record for the same tree on the <a class="about-link" href="https://www.treeregister.nz/" target="_blank" rel="noopener">New Zealand Tree Register</a> (New Zealand Notable Trees Trust). Every source, its licence and a link to the original: <a class="about-link" href="./credits.html">Sources and credits</a>.</p>
+      <p>Tree records from Auckland Council: the tree register, including Auckland Transport and Parks trees (retrieved June 2026)<span data-from-release="6.4" hidden>, and the tree register as published on GeoMaps, retrieved 18 Oct 2026 (information sourced from Auckland Council and subject to copyright; used with the Council’s permission)</span>, the Unitary Plan notable trees, and kauri survey records (Bio Info Team, Environmental Services; not a complete record, verify before relying on it); and © <a class="about-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). LiDAR surveys of 2013, 2016–18 and 2024 and aerial photographs since 2010, licensed by Auckland Council, Regional Software Holdings Limited and others, sourced from <span lang="mi">Toitū Te Whenua</span> LINZ (CC BY 4.0). Parcels and building outlines from LINZ (CC BY 4.0); conservation land, Crown Copyright: Department of Conservation <span lang="mi">Te Papa Atawhai</span> 2026 (CC BY 4.0); local boards from Stats NZ – <span lang="mi">Tatauranga Aotearoa</span> (CC BY 4.0). Basemaps: Powered by <a class="about-link" href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>, and © OpenStreetMap contributors. Species references from i-Tree (USDA Forest Service and cooperators). Photographs from KYTE contributors. Some tree pages link to the record for the same tree on the <a class="about-link" href="https://www.treeregister.nz/" target="_blank" rel="noopener">New Zealand Tree Register</a> (New Zealand Notable Trees Trust). Every source, its licence and a link to the original: <a class="about-link" href="./credits.html">Sources and credits</a>.</p>
       <p class="about-cite"><strong>Cite the map:</strong> <span id="aboutCitation">Welch, T. F. (2026). ALTO: Aotearoa Long-term Tree Observatory. Better Places Lab, University of Auckland.</span></p>
       <p>Land type (the Land type filter and colours, and property summaries) is inferred from parcel, zone, park and conservation-land records and OpenStreetMap golf courses, island roads and addresses; ownership records are not used. Each dataset is listed on <a class="about-link" href="./credits.html">Sources and credits</a>.</p>
     </div>

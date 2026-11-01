@@ -61,13 +61,13 @@ for(const href of [...MENU.matchAll(/href="([^"]+)"/g)].map(m=>m[1]).filter(h=>h
 // ---- the methods index: every release, newest first, the current one marked
 {
   const html=read('methods.html');
-  const rel=[...html.matchAll(/<li class="mi-release[^"]*" data-release="([^"]+)" id="release-[^"]+">\s*<h3><a href="\.\/([^"]+)"/g)].map(m=>[m[1],m[2]]);
-  assert.deepEqual(rel,[['6.3','v63-methods.html'],['6.2','v62-methods.html'],['6.1','v61-methods.html'],['6','v6-methods.html'],['5.2','v52-methods.html'],['5.1','v51-methods.html'],['5','v5-methods.html']],'newest first');
+  const rel=[...html.matchAll(/<li class="mi-release[^"]*" data-release="([^"]+)" id="release-[^"]+"(?: data-from-release="[^"]+" hidden)?>\s*<h3><a href="\.\/([^"]+)"/g)].map(m=>[m[1],m[2]]);
+  assert.deepEqual(rel,[['6.4','v64-methods.html'],['6.3','v63-methods.html'],['6.2','v62-methods.html'],['6.1','v61-methods.html'],['6','v6-methods.html'],['5.2','v52-methods.html'],['5.1','v51-methods.html'],['5','v5-methods.html']],'newest first');
   for(const [,f] of rel)assert.ok(fs.existsSync(web+f),f);
   assert.ok(/<li class="mi-release is-current" data-release="6\.2"[^>]*>\s*<h3><a href="\.\/v62-methods\.html" aria-current="true">/.test(html)&&html.includes('<span class="mi-current"> · Current release</span>'),'release 6.2 marked current, in words');
-  // Release 6.3 is listed before it goes live (tool 0.2.12 ships ahead of the data); methods-index.js marks it current
-  // once the site's release metadata says 6.3.
-  assert.equal((html.match(/<span class="mi-current" hidden>/g)||[]).length,6,'the others not marked');
+  // Releases 6.3 and 6.4 are listed before they go live (tools 0.2.12 and 0.2.18 ship ahead of the data); methods-index.js
+  // marks one current once the site's release metadata names it.
+  assert.equal((html.match(/<span class="mi-current" hidden>/g)||[]).length,7,'the others not marked');
   assert.ok(html.includes('<script src="./methods-index.js?v=')&&!/<script>(?!window\.)/.test(html),'no inline script');
   // methods-index.js moves the mark to the release the site serves.
   const items=rel.map(([r])=>{const a={attrs:{},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}},mark={hidden:r!=='6.2'},cls=new Set(r==='6.2'?['is-current']:[]);
@@ -79,7 +79,7 @@ for(const href of [...MENU.matchAll(/href="([^"]+)"/g)].map(m=>m[1]).filter(h=>h
     assert.deepEqual(items.filter(i=>i.classList.has('is-current')).map(i=>i.dataset.release),['6.1'],'the mark follows the release metadata');
     const at=r=>items.find(i=>i.dataset.release===r);
     assert.equal(at('6.1').a.attrs['aria-current'],'true');assert.equal(at('6.2').a.attrs['aria-current'],undefined);
-    assert.equal(at('6.1').mark.hidden,false);assert.equal(at('6.2').mark.hidden,true);assert.equal(at('6.3').mark.hidden,true);
+    assert.equal(at('6.1').mark.hidden,false);assert.equal(at('6.2').mark.hidden,true);assert.equal(at('6.3').mark.hidden,true);assert.equal(at('6.4').mark.hidden,true);
     finish();
   },20);
 }
@@ -100,6 +100,6 @@ function finish(){
   { const sl=build.slice(build.indexOf('def site_links(html, root):'),build.indexOf('CREDITS_PAGE ='));
     assert.ok(/if root in \('', '\.'\):\n\s+return html/.test(sl)&&sl.includes(`.replace('href="./methods.html', f'href="{root}/methods.html')`)&&sl.includes(`.replace('href="./kyte/"', f'href="{root}/kyte/"')`)&&
       sl.includes(`.replace('href="./how-alto-is-made.html', f'href="{root}/how-alto-is-made.html')`)&&sl.includes(`re.sub(r'href="\\./(v\\d+-methods\\.html)', lambda m: f'href="{root}/{m.group(1)}'`),'beta: Methods, the release methods pages and KYTE at the site root'); }
-  assert.ok(/'v63-methods\.html',\n\s+'methods\.html', 'how-alto-is-made\.html'\)/.test(build)&&/SKIP = \{[^}]*'methods\.html', 'methods-index\.js', 'how-alto-is-made\.html'/.test(build),'methods index: stamped in a public build, read from the site root in a beta build');
+  assert.ok(/'v64-methods\.html', 'methods\.html', 'how-alto-is-made\.html'\)/.test(build)&&/SKIP = \{[^}]*'methods\.html', 'methods-index\.js', 'how-alto-is-made\.html'/.test(build),'methods index: stamped in a public build, read from the site root in a beta build');
   console.log('site menu: the same text menu on every page, the methods index, the girth link, About on KYTE and the build checked');
 }

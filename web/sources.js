@@ -12,29 +12,44 @@
  *    linked inventory record), so an inventory marker with crown_pilot = 1 has two sources: its own
  *    record and the LiDAR crown.
  *  - "No crown linked": an inventory record with no crown (crown_pilot 0); it does not mean the tree
- *    is absent. v5.2 link classes (linked, probable, drawn from the record) are on the tile. */
+ *    is absent. v5.2 link classes (linked, probable, drawn from the record) are on the tile.
+ *
+ * Release 6.4 (tool 0.2.18) adds the October 2026 copy of the register (source council_tree_register_geomaps, Auckland
+ * Council GeoMaps, retrieved 18 Oct 2026) beside the June copy (tree_register_points). The legend keeps three register
+ * entries, street, park and other owner, and each matches both copies by the owner each copy records, in its own words:
+ *    street       June: Auckland Transport                October: Road Reserve Tree
+ *    park         June: Auckland Council Parks            October: Park Tree, Heritage Tree
+ *    other owner  June: owner not recorded                October: Developer Tree, Private Tree, Undefined, or none
+ * A record shows its own copy's owner label; the legend's words name the group only. */
 (function(root){
   'use strict';
   const DETECTION=['lidar_inferred_canopy','lidar_pointcloud_v4','lidar_pointcloud_v5','low_canopy_promoted','pointcloud_missed_promoted'];
   const sp=['get','source_primary'],owner=['get','owner_class'];
   const hasCrown=['==',['coalesce',['to-number',['get','crown_pilot']],0],1];
   const isDetection=['in',sp,['literal',DETECTION]];
-  const COUNCIL_OWNERS=['Auckland Council Parks','Auckland Transport'];
+  // The two copies of Auckland Council's tree register and the owner labels each records (in its own words).
+  const JUNE='tree_register_points',OCTOBER='council_tree_register_geomaps',REGISTERS=[JUNE,OCTOBER];
+  const OWNER_GROUP={'Auckland Transport':'register_at','Road Reserve Tree':'register_at',
+    'Auckland Council Parks':'register_parks','Park Tree':'register_parks','Heritage Tree':'register_parks'};
+  const OWNERS_OF=g=>Object.keys(OWNER_GROUP).filter(k=>OWNER_GROUP[k]===g);
+  const isRegister=['in',sp,['literal',REGISTERS]];
+  const ownerIn=g=>['in',['coalesce',owner,''],['literal',OWNERS_OF(g)]];
+  const registerGroup=o=>OWNER_GROUP[o]||'register_other';
   // Colours come from the design system through palette.js (one colour per category in every view).
   const P=root.ALTOPalette||(typeof require==='function'?require('./palette.js'):null);
   const C=(legend,key)=>P.colour(legend,key);
 
   // Sources. `match` is a MapLibre expression that is true when the marker has this source.
   const SOURCES=[
-    {key:'register_parks',group:'council',label:'Council tree register · Parks',short:'Council tree register · Parks',colour:C('source','register_parks'),
-      note:'Auckland Council tree register, owner recorded as Auckland Council Parks (parks, reserves and other Council land). Retrieved June 2026.',
-      match:['all',['==',sp,'tree_register_points'],['==',owner,'Auckland Council Parks']]},
-    {key:'register_at',group:'council',label:'Council tree register · Auckland Transport',short:'Council tree register · Auckland Transport',colour:C('source','register_at'),
-      note:'Auckland Council tree register (incl. Auckland Transport), owner recorded as Auckland Transport (street trees). Retrieved June 2026.',
-      match:['all',['==',sp,'tree_register_points'],['==',owner,'Auckland Transport']]},
-    {key:'register_other',group:'council',label:'Council tree register · owner not recorded',short:'Council tree register · owner not recorded',colour:C('source','register_other'),
-      note:'Auckland Council tree register records with no owner recorded. Retrieved June 2026.',
-      match:['all',['==',sp,'tree_register_points'],['!',['in',['coalesce',owner,''],['literal',COUNCIL_OWNERS]]]]},
+    {key:'register_parks',group:'council',label:'Council tree register · park',short:'Council tree register · park',colour:C('source','register_parks'),
+      note:'Auckland Council tree register, park trees. June 2026 copy (retrieved June 2026): owner recorded as Auckland Council Parks (parks, reserves and other Council land). October 2026 copy (GeoMaps, retrieved 18 Oct 2026; from release 6.4): Park Tree and Heritage Tree.',
+      match:['all',isRegister,ownerIn('register_parks')]},
+    {key:'register_at',group:'council',label:'Council tree register · street',short:'Council tree register · street',colour:C('source','register_at'),
+      note:'Auckland Council tree register, street trees. June 2026 copy (incl. Auckland Transport; retrieved June 2026): owner recorded as Auckland Transport. October 2026 copy (GeoMaps, retrieved 18 Oct 2026; from release 6.4): Road Reserve Tree.',
+      match:['all',isRegister,ownerIn('register_at')]},
+    {key:'register_other',group:'council',label:'Council tree register · other or no owner',short:'Council tree register · other or no owner',colour:C('source','register_other'),
+      note:'Auckland Council tree register, other owners. June 2026 copy (retrieved June 2026): no owner recorded. October 2026 copy (GeoMaps, retrieved 18 Oct 2026; from release 6.4): Developer Tree, Private Tree, Undefined, or no owner recorded.',
+      match:['all',isRegister,['!',['in',['coalesce',owner,''],['literal',Object.keys(OWNER_GROUP)]]]]},
     {key:'notable',group:'council',label:'Notable Trees schedule',short:'Notable Trees schedule',colour:C('source','notable'),mark:'ringed-dot',
       note:'The Auckland Unitary Plan schedule of notable trees (Schedule 10): Notable Trees Overlay, Plans and Places, Auckland Council, CC BY 4.0. Drawn with the schedule ring.',
       match:['==',sp,'notable_trees_overlay']},
@@ -58,7 +73,7 @@
   function primaryExpr(){
     return ['case',
       ['==',sp,'notable_trees_overlay'],'notable',
-      ['==',sp,'tree_register_points'],['match',['coalesce',owner,''],'Auckland Council Parks','register_parks','Auckland Transport','register_at','register_other'],
+      isRegister,['match',['coalesce',owner,''],...Object.entries(OWNER_GROUP).flat(),'register_other'],
       ['==',sp,'osm_natural_tree'],'osm',
       ['==',sp,'ruru_obskauri_tiaki_public'],'kauri',
       'lidar'];
@@ -80,10 +95,22 @@
   // Status: linked to an entry of the Notable Trees schedule (Auckland Unitary Plan, Schedule 10). ALTO checks that
   // schedule only and never says whether a tree is protected; NZ Tree Register recognition has no legal status.
   const protectedExpr=['==',['coalesce',['to-number',['get','is_protected_notable']],0],1];
+  // Release 6.4 (tool 0.2.18): two more "show only" rows, offered from that release on (fromRelease): markers the Council's
+  // register (October 2026) lists as removed, a stump or dead (cst), and markers not counted as separate trees (nc). Their
+  // marks are shapes (palette.js marks), so the dot here is the neutral fold colour.
+  const cstExpr=['in',['coalesce',['get','cst'],''],['literal',['removed','stump','dead']]];
+  const ncExpr=['in',['coalesce',['get','nc'],''],['literal',['which_crown','council_removed']]];
   const STATUS=[
     {key:'protected',label:'Notable Trees schedule',colour:P.token('--color-protected'),note:'Map markers linked to an entry of the Notable Trees schedule (Auckland Unitary Plan, Schedule 10): scheduled trees and scheduled groups.',match:protectedExpr},
+    {key:'council_status',label:'Council status: removed, stump or dead',colour:P.token('--neutral-700'),mark:'status-ring',fromRelease:6.4,
+      note:'Map markers that Auckland Council’s tree register (October 2026) lists as Removed, Stump or Dead, where no Live register record is on the same tree. Drawn with a dashed ring; hollow where no 2024 crown is linked (a crown stays a counted tree). ALTO keeps every record and marker.',match:cstExpr},
+    {key:'not_counted',label:'Records not counted as separate trees',colour:P.token('--neutral-700'),mark:'faded',fromRelease:6.4,
+      note:'Map markers whose only evidence is a Council record the linker left between crowns (probably one of the crowns beside it), or a Removed, Stump or Dead status with no Live record and no 2024 crown. They keep their numbers and labels and are reported in a separate count. Drawn faded in the tree’s colour, with a dark outline.',match:ncExpr},
     {key:'notable',label:'Notable (NZ Tree Register)',colour:C('source','osm'),soon:true,note:'Recognised by the New Zealand Tree Register (no legal status). Planned with the register as a source.'}
   ];
+  // The status rows a release offers: number is the data release (6.3, 6.4, …; null when unknown, which offers the rows
+  // every release has).
+  const statusRows=number=>STATUS.filter(s=>!s.soon&&(!s.fromRelease||(number!==null&&number!==undefined&&number>=s.fromRelease-1e-9)));
   function statusFilter(only){
     const on=STATUS.filter(s=>!s.soon&&only?.has(s.key));
     return on.length?['any',...on.map(s=>s.match)]:null;
@@ -110,6 +137,36 @@
     if(!on.length)return ['==',['get','tree_id'],'__none__'];
     return ['any',...on.map(q=>q.match)];
   }
+  // The marks of the map's "points" layer (map-app.js), as expressions (tests evaluate them). `token` resolves a design token
+  // (map-app.js tok); `colour` is the marker's colour expression; `hairline` its usual edge (dark on the light basemaps,
+  // white on imagery). In order of precedence:
+  //   Schedule 10 (protected)   a magenta ring
+  //   not counted (nc)          faded in the tree's colour (fill opacity NC_OPACITY, in every colour mode) with a dark outline;
+  //                             one that also carries cst (no 2024 crown) stays hollow, as below
+  //   no crown linked           hollow, outlined in the tree's colour
+  //   Council status (cst)      a dashed ring round the marker (layer points-council-status); a marker on a crown stays filled
+  //                             (plan 2.3: the 2024 crown stays a counted tree), one without a crown is hollow (above)
+  // Earlier releases carry neither nc nor cst and draw as before.
+  const noCrownExpr=['all',['has','crown_pilot'],['!',isDetection],['!=',['coalesce',['to-number',['get','crown_pilot'],0],0],1]];
+  const NC_OPACITY=0.42,OPAQUE=0.94;
+  function markerFill(colour,token){return ['case',['all',ncExpr,['!',cstExpr]],colour,noCrownExpr,token('--neutral-0'),colour];}
+  function markerStrokeColour(colour,hairline,token){
+    return ['case',protectedExpr,token('--color-protected'),ncExpr,token('--neutral-700'),noCrownExpr,colour,hairline];
+  }
+  function markerStrokeWidth(){
+    return ['interpolate',['linear'],['zoom'],
+      12,['case',protectedExpr,1.4,ncExpr,1.5,noCrownExpr,1.3,isDetection,0.3,0.6],
+      18,['case',protectedExpr,3,ncExpr,2.8,noCrownExpr,2.6,isDetection,0.6,1]];
+  }
+  // Fill opacity: a marker not counted separately is faded in every mode; in Data quality ("evidence") every other marker is
+  // opaque, elsewhere uncertain LiDAR detections fade by their evidence tier.
+  function markerOpacity(mode){
+    if(mode==='evidence')return ['case',ncExpr,NC_OPACITY,OPAQUE];
+    return ['case',ncExpr,NC_OPACITY,isDetection,['match',['coalesce',['get','evidence_tier'],''],
+      'very_likely',0.82,'probable',0.66,'possible',0.46,'unverified',0.32,'possible_duplicate',0.24,'not_assessed',0.7,0.7],OPAQUE];
+  }
+  const MARKS={noCrownExpr,NC_OPACITY,OPAQUE,markerFill,markerStrokeColour,markerStrokeWidth,markerOpacity};
+
   function qualityExpr(){return ['case',QUALITY[3].match,'unlinked',QUALITY[2].match,'drawn',QUALITY[1].match,'probable','linked'];}
   function qualityColourExpr(){const e=['match',qualityExpr()];for(const q of QUALITY)e.push(q.key,q.colour);e.push(C('quality','linked'));return e;}
 
@@ -117,11 +174,13 @@
   const num=v=>v===null||v===undefined||v===''?null:Number(v);
   function classify(p){
     const s=p?.source_primary||'',o=p?.owner_class||'',det=DETECTION.includes(s),crown=num(p?.crown_pilot)===1;
-    const primary=s==='notable_trees_overlay'?'notable':s==='tree_register_points'?(o==='Auckland Council Parks'?'register_parks':o==='Auckland Transport'?'register_at':'register_other'):s==='osm_natural_tree'?'osm':s==='ruru_obskauri_tiaki_public'?'kauri':'lidar';
+    const primary=s==='notable_trees_overlay'?'notable':REGISTERS.includes(s)?registerGroup(o):s==='osm_natural_tree'?'osm':s==='ruru_obskauri_tiaki_public'?'kauri':'lidar';
     const sources=new Set([primary]);if(det||crown)sources.add('lidar');
     const lc=p?.link_class||'',seed=p?.crown_source==='record_seeded_v52'||lc==='drawn_from_record';
     const quality=!det&&!crown?'unlinked':seed?'drawn':lc==='probable'?'probable':'linked';
-    return {primary,sources:[...sources],protected:num(p?.is_protected_notable)===1,quality,detection:det};
+    const cst=['removed','stump','dead'].includes(p?.cst)?p.cst:null,nc=['which_crown','council_removed'].includes(p?.nc)?p.nc:null;
+    return {primary,sources:[...sources],protected:num(p?.is_protected_notable)===1,quality,detection:det,councilStatus:cst,notCounted:nc,
+      register:s===OCTOBER?'october':s===JUNE?'june':null};
   }
   const byKey=Object.fromEntries([...SOURCES,...QUALITY.map(q=>({...q,key:'q_'+q.key}))].map(s=>[s.key,s]));
   const source=k=>SOURCES.find(s=>s.key===k)||null;
@@ -129,7 +188,8 @@
 
   // Names of the datasets behind a full record (tree page, panel source list).
   const DATASET={
-    tree_register_points:{name:'Auckland Council tree register',kind:'Council inventory',group:'council'},
+    tree_register_points:{name:'Auckland Council tree register (June 2026)',kind:'Council inventory',group:'council'},
+    council_tree_register_geomaps:{name:'Auckland Council tree register (October 2026)',kind:'Council inventory',group:'council'},
     notable_trees_overlay:{name:'Notable Trees schedule (Unitary Plan)',kind:'Council schedule',group:'council'},
     osm_natural_tree:{name:'OpenStreetMap',kind:'Community mapping',group:'community'},
     ruru_obskauri_tiaki_public:{name:'Kauri survey records (Ruru ObsKauri Tiaki, Auckland Council)',kind:'Community survey',group:'community'},
@@ -143,8 +203,8 @@
   };
   const dataset=s=>DATASET[s]||{name:String(s||'Unknown source').replaceAll('_',' '),kind:'Source',group:'other'};
 
-  const api={DETECTION,SOURCES,ACTIVE,GROUPS,SOURCE_KEYS,STATUS,QUALITY,QUALITY_KEYS,primaryExpr,colourExpr,sourceFilter,statusFilter,
-    qualityFilter,qualityExpr,qualityColourExpr,protectedExpr,classify,source,quality,dataset,byKey};
+  const api={DETECTION,SOURCES,ACTIVE,GROUPS,SOURCE_KEYS,STATUS,QUALITY,QUALITY_KEYS,primaryExpr,colourExpr,sourceFilter,statusFilter,statusRows,
+    qualityFilter,qualityExpr,qualityColourExpr,protectedExpr,classify,source,quality,dataset,byKey,JUNE,OCTOBER,REGISTERS,OWNER_GROUP,registerGroup,MARKS};
   root.ALTOSources=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis==='undefined'?window:globalThis);

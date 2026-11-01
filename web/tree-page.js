@@ -86,13 +86,16 @@
     const id=rec.identity,t=I.title(id),cf=I.crownForm(id),codes=I.surveyCodes(rec);
     const saved=window.ALTOEvidenceWorkspace?.has(rec.id);
     return `<div class="ti-id-main"><p class="ti-eyebrow ti-kicker">${esc(I.eyebrow(id))}</p><h1>${t.html||esc(t.text)}</h1>${t.latinHtml?`<p class="ti-latin">${t.latinHtml}</p>`:''}${t.recordedAs?`<p class="ti-note ti-recorded-as">Recorded as: ${esc(t.recordedAs)}</p>`:''}${maxBadge()}${t.note?`<p class="ti-note">${esc(t.note)}</p>`:''}
-        ${cf?`<p class="ti-note">${esc(cf)}</p>`:''}${codes?`<p class="ti-note ti-survey-codes">${esc(codes.line)} <a href="#m-species">Code meanings</a></p>`:''}<div id="heroSchedule">${scheduleHtml()}</div>${I.releaseLines(rec,{cls:'ti-lines ti-lines-page'})}${I.evidenceRow(rec)}${I.badges(rec,{icon,recordsHref:'#m-records'})}
+        ${cf?`<p class="ti-note">${esc(cf)}</p>`:''}${codes?`<p class="ti-note ti-survey-codes">${esc(codes.line)} <a href="#m-species">Code meanings</a></p>`:''}<div id="heroSchedule">${scheduleHtml()}</div><div id="heroLines">${I.releaseLines(rec,{cls:'ti-lines ti-lines-page'})}</div>${I.evidenceRow(rec)}${I.badges(rec,{icon,recordsHref:'#m-records'})}
         <dl class="ti-idline">${I.idLine(rec)}
           <div><dt>Local board</dt><dd id="heroBoard">…</dd></div><div><dt>Release</dt><dd>${esc(rec.release.public?.text||I.versionLine(rec))}${rec.release.public?.preview?' <span class="badge badge-muted">Preview</span>':''}${rec.release.statusText?`<small>${esc(rec.release.statusText)}</small>`:''}<small><a href="#m-history">Releases and reviews</a></small></dd></div>${locationItem()}</dl></div>
-      <div class="ti-id-actions"><a class="btn btn-primary" id="openMap" href="${esc(rec.mapUrl||'./')}">${icon('map',16)}<span>See it on the map</span></a>
+      <div class="ti-id-actions" role="group" aria-labelledby="actionsHead"><p class="ti-h" id="actionsHead">Actions</p>
+        <a class="btn btn-primary" id="openMap" href="${esc(rec.mapUrl||'./')}">${icon('map',16)}<span>See it on the map</span></a>
         <button type="button" class="btn" id="saveCompare" aria-pressed="${saved?'true':'false'}">${icon('bookmark',16)}<span>${saved?'Saved to compare':'Save to compare'}</span></button>
+        <div class="ti-street-action" id="heroStreet"${rec.streetview?.status==='ready'?'':' hidden'}>${streetAction()}</div>
+        <p class="ti-h">Add to this record</p>
         <a class="btn" href="${esc(R.photoHref(rec,KYTE))}">${icon('camera',16)}<span>Add a photo (KYTE)</span></a>${girthLink()}
-        <a class="btn btn-quiet" href="#m-know">Know this tree?</a>${problemLink()}</div>${rec.kauri?`<p class="ti-note ti-kauri-note">Kauri: ${esc(R.KAURI_PHOTO.charAt(0).toLowerCase()+R.KAURI_PHOTO.slice(1))}.</p>`:''}`;
+        <a class="btn" id="addVisit" href="#m-know">${icon('tree',16)}<span>Add a ground visit (KYTE)</span></a>${problemLink()}</div>${rec.kauri?`<p class="ti-note ti-kauri-note">Kauri: ${esc(R.KAURI_PHOTO.charAt(0).toLowerCase()+R.KAURI_PHOTO.slice(1))}.</p>`:''}`;
   }
   // Where the tree is: the map pin's position (WGS84) with Copy, what that position is, plain links to Google Maps,
   // Street View and OpenStreetMap (new tab), then the nearest address point's street and the parcel once read.
@@ -112,7 +115,7 @@
   function maxBadge(){const M=MX();return M?M.badgeHtml(M.current,rec.number,{id:'maxBadge',base:'.',flagged:!!rec.maximaBlocked}):'';}
   // "Report a problem with this record" (KYTE task=problem; kyte-config.js problemTask).
   function problemLink(){const href=R.problemHref(rec,{kyteBase:KYTE});return href?`<a class="btn btn-quiet" id="reportProblem" href="${esc(href)}"><span>Report a problem with this record</span></a>`:'';}
-  function girthLink(){const M=MX(),href=M?M.girthHref(M.current,rec.number,{kyteBase:KYTE}):null;return href?`<a class="btn" id="kyteGirth" href="${esc(href)}"><span>Measure its girth (KYTE)</span></a>`:'';}
+  function girthLink(){const M=MX(),href=M?M.girthHref(M.current,rec.number,{kyteBase:KYTE}):null;return href?`<a class="btn" id="kyteGirth" href="${esc(href)}">${icon('target',16)}<span>Measure its girth (KYTE)</span></a>`:'';}
   // The Council row's crown link in words: how ALTO joined this record to its crown.
   function crownLinkWords(){const l=rec.identity?.crownLink,t=String(l?.text||'').replace(/the v5 crown/,'the crown');
     return /reviewer|correction/i.test(t)?'a reviewer correction':l?.class==='probable'?'probable link':l?.seeded?'crown drawn from the record':'recorded position inside the crown';}
@@ -212,6 +215,13 @@
       <div id="streetSlot">${streetBody()}</div>`,'ti-mod-wide');
   }
   // ---------- street level (one Mapillary photograph chosen ahead of time; linked, never shown) ----------
+  // The photograph among the page's actions, under the header, with its date and credit; the section below the aerial
+  // surveys keeps the full wording. A tree without one shows nothing.
+  function streetAction(){
+    const v=rec.streetview||{};if(v.status!=='ready')return '';
+    return `<a class="btn" id="streetPhoto" href="${esc(v.url)}" target="_blank" rel="noopener">${icon('external',16)}<span>Street-level photo (Mapillary)</span>${newTab('on Mapillary')}</a>
+      <small>${v.pano?'360° photograph':'Photograph'}${v.date?`, ${esc(v.date.text)}`:''}. Image: Mapillary contributors, CC BY-SA 4.0.</small>`;
+  }
   function streetBody(){
     const v=rec.streetview||{};if(v.status!=='ready')return '';
     const what=v.pano?'360° photograph':'photograph',far=num(v.metres)!==null?`, about ${nf(Math.round(v.metres))} m from the tree${v.pano?'':' and facing it'}`:v.pano?'':', facing the tree';
@@ -279,6 +289,7 @@
     const credits=seen.size?`<p class="ti-cap ti-credits">Sources: ${[...seen.values()].map(c=>esc(c.text)+(c.links.length?` (${c.links.map(l=>link(l.href,l.text)).join(' · ')})`:'')).join('; ')}. ${link('./credits.html','Sources and credits')}</p>`:'';
     return mod('records',b?esc(b.label):'',`<div class="ti-scroll"><table class="ti-table"><thead><tr><th scope="col">Source</th><th scope="col">Record ID</th><th scope="col">Role</th><th scope="col">Species as supplied</th><th scope="col">Retrieved</th><th scope="col">Link to the crown</th></tr></thead><tbody>${rows}</tbody></table></div>${more}
       <p class="ti-cap">Girths: ALTO and KYTE use 1.4 m above the ground (on a slope, from mid-slope); Auckland Unitary Plan and New Zealand Tree Register girths are also taken at 1.4 m. Earlier KYTE visits asked for 1.3 m; each visit records the height used.</p>
+      ${I.councilBlock(rec,{variant:'page'})}
       <h3 class="ti-h3">Identifiers</h3>${ids?`<ul class="ti-ids">${ids}</ul>`:none('no other identifiers')}${credits}`,'ti-mod-wide');
   }
 
@@ -362,7 +373,7 @@
   }
   // ---------- ground visits and contributions ----------
   function know(){
-    const tasks=(rec.know||[]).map(k=>`<li><a class="ti-task" href="${esc(k.href)}"><b>${esc(k.title)}</b><span>${esc(k.text)}</span></a></li>`).join('');
+    const tasks=(rec.know||[]).map(k=>`<li><a class="ti-task" href="${esc(k.href)}"><b>${esc(k.title)}</b><span>${esc(k.text)}</span><span class="ti-task-go">Open in KYTE ${icon('arrow',14)}</span></a></li>`).join('');
     return mod('know','Know this tree? Add what you know in a KYTE ground visit. A reviewer checks it before a release uses it.',
       `<ul class="ti-tasks">${tasks}</ul><h3 class="ti-h3">Photos</h3><div id="photoSlot">${pending('Loading accepted ground visits…')}</div>
       <h3 class="ti-h3">iNaturalist records at this tree</h3><div id="inatSlot">${inatBody()}</div>`);
@@ -546,6 +557,7 @@
     requestAnimationFrame(()=>requestAnimationFrame(check));setTimeout(check,150);setTimeout(check,400);
   });
   if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>keepPinned()).observe(document.body);
+  function refreshLines(){const el=$('#heroLines');if(el)el.innerHTML=I.releaseLines(rec,{cls:'ti-lines ti-lines-page'});}
   function refreshNotes(){const s=$('#notesSlot');if(!s)return;const open=$('#notesBox')?.open;s.innerHTML=notes();if(open)$('#notesBox').open=true;}
   // Parts that arrive later redraw their own section only.
   function onPart(name){
@@ -568,7 +580,9 @@
       else if(name==='field'){if(rec.field?.status==='ready'){addExtras();const m=$('#m-metrics');if(m){m.outerHTML=metricsMod();keepYear();}const r=$('#m-roots');if(r)r.outerHTML=rootsMod();
         swapMod('sources',sources());linkRecordIds($('#m-sources'));}}
       else if(name==='inat'){const s=$('#inatSlot');if(s)s.innerHTML=inatBody();}
-      else if(name==='streetview'){const s=$('#streetSlot');if(s)s.innerHTML=streetBody();}
+      else if(name==='streetview'){const s=$('#streetSlot');if(s)s.innerHTML=streetBody();const a=$('#heroStreet');if(a){a.innerHTML=streetAction();a.hidden=!a.innerHTML;}}
+      // A release with planting dates (none yet; held for release 6.5): the date joins the tree's lines when it arrives.
+      else if(name==='planting'){if(rec.planting?.status==='ready')refreshLines();}
       else if(name==='scenario')scenarioDraw();
       refreshNotes();keepPinned();
     }catch(err){console.error(name,err);}
@@ -795,9 +809,9 @@
     // FE-03: the crown's other records arrive after the hero; the record list fills in then, and the comparisons (which
     // read the crown's representative record) follow them. The public page reads no per-tree LiDAR point crops (the
     // returns viewer is a workbench tool).
-    const crown=rec.membersPending?R.loadMembers(rec).catch(()=>{rec.membersPending=false;}).then(()=>swapMod('records',records())):Promise.resolve();
+    const crown=rec.membersPending?R.loadMembers(rec).catch(()=>{rec.membersPending=false;}).then(()=>{swapMod('records',records());refreshLines();}):Promise.resolve();
     // The imagery, place and KYTE parts read files that arrive after the hero (later()); so does the comparisons' board.
-    const early=Promise.all([R.enrich(rec,env,{parts:['history','corrections','field'],onPart}),later().then(()=>R.enrich(rec,env,{parts:['imagery','place','photos','inat','streetview'],onPart}))]);
+    const early=Promise.all([R.enrich(rec,env,{parts:['history','corrections','field'],onPart}),later().then(()=>R.enrich(rec,env,{parts:['imagery','place','photos','inat','streetview','planting'],onPart}))]);
     const context=Promise.all([crown,later()]).then(()=>R.enrich(rec,env,{parts:['context'],onPart}));
     Promise.allSettled([early,context]).finally(()=>done('parts'));
     (window.requestIdleCallback||setTimeout)(()=>script(window.ALTOVersion?.asset?window.ALTOVersion.asset('./tree-future.js'):'./tree-future.js').then(()=>R.enrich(rec,env,{parts:['scenario'],onPart})).catch(()=>{}));

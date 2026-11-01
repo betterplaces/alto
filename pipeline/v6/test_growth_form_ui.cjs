@@ -20,8 +20,17 @@ for(const [k,text] of Object.entries(G.WORDING)){
   assert.ok(text==='Growth form not yet determined'||/\(model|LiDAR\)|aerial imagery\)/.test(text),k);
   assert.ok(G.group(k)!=='none',k);
 }
-assert.equal(Object.keys(G.WORDING).length,12);
+assert.equal(Object.keys(G.WORDING).length,14);
 assert.equal(G.group('palm_c1'),'palm_type');
+// Release 6.4 (tool 0.2.18): palm and cabbage tree as separate keys in the palm_type group, worded as
+// release_tools/v64_common.py WORDING and GROUP (the table below is that one, word for word).
+const V64={palm:['Likely palm (model)','palm_type'],cabbage_tree:['Likely cabbage tree (model)','palm_type']};
+for(const [k,[text,group]] of Object.entries(V64)){assert.equal(G.WORDING[k],text,k);assert.equal(G.group(k),group,k);}
+assert.equal(G.WORDING.palm_or_cabbage_tree,'Likely palm or cabbage tree (model)','the combined wording stays for releases that use it');
+assert.equal(G.key({gf6:'cabbage_tree'}),'cabbage_tree');
+assert.ok(G.render({datasets:{growth_form:{display_key:'cabbage_tree'}}},{}).includes('Likely cabbage tree (model)'));
+assert.deepEqual(G.filter(new Set(['palm_type'])),['match',G.groupExpr(),['palm_type'],true,false]);
+assert.ok(G.groupExpr().some(x=>Array.isArray(x)&&x.includes('palm')&&x.includes('cabbage_tree')),'the map groups both keys as palm_type');
 assert.equal(G.group(null),'none');
 
 // Tile only: the key and the row for the quick profile.

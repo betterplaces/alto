@@ -42,6 +42,23 @@
     const [street,...rest]=s.split(',');
     return {unit,number,street:street.trim(),suburb:rest.join(' ').trim()};
   }
+  // Release 6.4: Council records on the parcel that are not counted as separate trees (n_council_records_not_counted, with
+  // its reasons where a release gives them; release-fields.js parcelNotCounted): they stay on the map, and the parcel's tree
+  // count and totals leave them out. Earlier releases carry none.
+  function notCountedNote(p){
+    const nc=FD()?.parcelNotCounted?.(p)||null,n=nc?.total;if(!n)return '';
+    const parts=[[nc.whichCrown,'between crowns, probably one of the crowns beside them'],[nc.councilRemoved,'listed by the Council as removed, a stump or dead, with no 2024 crown']]
+      .filter(([v])=>v).map(([v,w])=>`${nf(v)} ${w}`);
+    return `<p class="pp-note" data-not-counted>Council records not counted separately: ${nf(n)}${parts.length?` (${parts.join('; ')})`:''}. They stay on the map and are left out of the parcel’s tree count and totals.</p>`;
+  }
+  // The street list's note: the counted street trees with their value, and, from release 6.4, the Council records in the list
+  // that are not counted (n_street_nearby_not_counted). No sentence for a count of none, so a parcel whose list holds only
+  // labelled records never reads as having no street trees.
+  function streetNote(p){
+    const n=num(p.n_street_nearby),nc=num(p.n_street_nearby_not_counted);
+    return (n>0?`<p class="pp-note">${nf(n)} street ${n===1?'tree stands':'trees stand'} within 10 m of the boundary, worth about ${money(p.street_nearby_value_nzd_y)} a year to the street.</p>`:'')
+      +(nc>0?`<p class="pp-note" data-street-not-counted>Council records not counted separately: ${nf(nc)} within 10 m of the boundary (removed, a stump or dead in the Council’s register, or left between crowns, probably one of the crowns beside them). They stay on the map and are left out of the street count and value.</p>`:'');
+  }
   const FIELDS=['number','unit','street','street_norm','suburb','postcode','lon','lat','pid'];
   const asAddress=r=>Object.fromEntries(FIELDS.map((f,i)=>[f,r[i]??null]));
   const label=a=>`${a.unit?a.unit+'/':''}${a.number} ${a.street}`;
@@ -108,8 +125,8 @@
       if(streets&&!p.number){
         const g=new Map();
         for(const [,r] of hits){const a=asAddress(r),k=`${a.street_norm}|${a.suburb||''}`;
-          if(!g.has(k))g.set(k,{street:a.street,suburb:a.suburb||null,n:0,bbox:[Infinity,Infinity,-Infinity,-Infinity]});
-          const x=g.get(k);x.n++;if(Number.isFinite(a.lon)&&Number.isFinite(a.lat)){x.bbox=[Math.min(x.bbox[0],a.lon),Math.min(x.bbox[1],a.lat),Math.max(x.bbox[2],a.lon),Math.max(x.bbox[3],a.lat)];}}
+          if(!g.has(k))g.set(k,{street:a.street,suburb:a.suburb||null,n:0,bbox:[Infinity,Infinity,-Infinity,-Infinity],points:[]});
+          const x=g.get(k);x.n++;if(Number.isFinite(a.lon)&&Number.isFinite(a.lat)){x.bbox=[Math.min(x.bbox[0],a.lon),Math.min(x.bbox[1],a.lat),Math.max(x.bbox[2],a.lon),Math.max(x.bbox[3],a.lat)];x.points.push([a.lon,a.lat]);}}
         out.streets=[...g.values()].filter(x=>Number.isFinite(x.bbox[0])).sort((a,b)=>b.n-a.n).slice(0,4);
       }
       return out;
@@ -139,11 +156,16 @@
   const TENURE={street:'Street or road',park:'Park or reserve',institutional:'School or institution',private:'Private property',other:'Coastal or water',unknown:'Land type unknown'};
   const BASIS={zone:'the Unitary Plan zone',park_extent:'Council park extents',conservation_land:'park and conservation land records',council_road_reserve:'Council road reserve records',council_property:'Council property records',designation:'a public works designation',golf_course:'a golf course outline',parcel_intent:'the parcel’s recorded purpose',statutory_reserve:'a recorded reserve',zone_school_name:'a school’s zone',open_space_zone_public:'an open space zone on public land',open_space_zone_unconfirmed:'an open space zone without a public-ownership record',verge_reserve:'a narrow roadside strip',parcel_title_unzoned:'a titled island parcel',outside_plan_zones:'no plan zone',no_evidence:'no usable record'};
   // The tier names what it is about ("tree very likely"), never a bare "very likely".
-  const TIER={very_likely:'tree very likely',probable:'tree probable',possible:'tree possible',unverified:'unverified',possible_duplicate:'possible duplicate',recorded:'recorded tree',not_assessed:'not yet checked',location_unverified:'position unverified',outside_v5_coverage:'earlier record'};
+  // Release 6.4: a street record not counted as a separate tree carries its reason in evidence_tier instead of its tier: the
+  // Council's status, or which_crown (release_tools/products_v64.py; docs/v64_P7_questions.md Q20). The tile keeps the tier.
+  const TIER={very_likely:'tree very likely',probable:'tree probable',possible:'tree possible',unverified:'unverified',possible_duplicate:'possible duplicate',recorded:'recorded tree',not_assessed:'not yet checked',location_unverified:'position unverified',outside_v5_coverage:'earlier record',
+    removed:'Council: removed',stump:'Council: stump',dead:'Council: dead',which_crown:'not counted separately',council_removed:'Council: removed, a stump or dead'};
+  const NOT_COUNTED=new Set(['removed','stump','dead','which_crown','council_removed']);
   const row=(name,value,sub)=>`<div class="pp-row"><span class="pp-label">${name}</span><span class="pp-value">${value}${sub?`<span class="pp-sub">${sub}</span>`:''}</span></div>`;
   function treeButton(t,i,street){
     const facts=[street?(num(t.distance_m)>0?`${nf(t.distance_m,1)} m outside`:'on the boundary'):null,num(t.height_m)!==null?`${nf(t.height_m,1)} m tall`:null,TIER[t.evidence_tier]||t.evidence_tier].filter(Boolean).join(' · ');
-    return `<li><button type="button" data-property-tree="${esc(t.tree_id)}" data-index="${i}" data-street="${street?1:0}"><span class="pt-rank">${street?'':i+1}</span><span class="pt-name">${esc(t.species_common||'Species not recorded')}<small>${esc(facts)}</small></span>${FD().benefitValue(t)===null?'<span class="pt-value pt-none">not valued</span>':`<span class="pt-value">${treeMoney(FD().benefitValue(t))}<small>/yr</small></span>`}</button></li>`;
+    const value=NOT_COUNTED.has(t.evidence_tier)?null:FD().benefitValue(t);
+    return `<li><button type="button" data-property-tree="${esc(t.tree_id)}" data-index="${i}" data-street="${street?1:0}"><span class="pt-rank">${street?'':i+1}</span><span class="pt-name">${esc(t.species_common||'Species not recorded')}<small>${esc(facts)}</small></span>${value===null?'<span class="pt-value pt-none">not valued</span>':`<span class="pt-value">${treeMoney(value)}<small>/yr</small></span>`}</button></li>`;
   }
   function list(rows,street,first=10){
     const head=rows.slice(0,first).map((t,i)=>treeButton(t,i,street)).join(''),rest=rows.slice(first).map((t,i)=>treeButton(t,i+first,street)).join('');
@@ -187,11 +209,11 @@
         ${p.trees_truncated?`<p class="pp-note">Listing the ${nf(trees.length)} highest-value of ${nf(p.n_trees)} trees; the totals above include them all.</p><p class="pp-note" data-property-rings>At this zoom the map may ring only these ${nf(trees.length)}. Zoom in until the parcel outline appears to ring all ${nf(p.n_trees)}.</p>`:''}
         ${p.n_earlier_not_counted?`<p class="pp-note">${nf(p.n_earlier_not_counted)} earlier ${p.n_earlier_not_counted===1?'detection is':'detections are'} not counted (see Layers › Earlier unmatched detections).</p>`:''}
         ${num(p.n_height_not_plausible)?`<p class="pp-note">${nf(p.n_height_not_plausible)} ${num(p.n_height_not_plausible)===1?'crown whose height is':'crowns whose height is'} not plausible (height check) ${num(p.n_height_not_plausible)===1?'is':'are'} not counted.</p>`:''}
+        ${notCountedNote(p)}
       </div>`;
-    }else html+=`<div class="pp-section"><p class="pp-note">No counted trees on this parcel.${p.canopy_m2>0?' Canopy from neighbouring or street trees.':''}</p></div>`;
+    }else html+=`<div class="pp-section"><p class="pp-note">No counted trees on this parcel.${p.canopy_m2>0?' Canopy from neighbouring or street trees.':''}</p>${notCountedNote(p)}</div>`;
     if(street.length){
-      html+=`<div class="pp-section"><div class="pp-section-title">Street trees just outside · not counted above</div>${list(street,true,5)}
-        <p class="pp-note">${nf(p.n_street_nearby)} street ${p.n_street_nearby===1?'tree stands':'trees stand'} within 10 m of the boundary, worth about ${money(p.street_nearby_value_nzd_y)} a year to the street.</p></div>`;
+      html+=`<div class="pp-section"><div class="pp-section-title">${num(p.n_street_nearby)>0?'Street trees':'Council street records'} just outside · not counted above</div>${list(street,true,5)}${streetNote(p)}</div>`;
     }
     return html+'<div class="pp-section">'+CAVEAT+SOURCES+'</div>';
   }
@@ -199,7 +221,11 @@
     container.querySelectorAll('[data-property-more]').forEach(b=>b.addEventListener('click',()=>{b.previousElementSibling.hidden=false;b.remove();}));
     container.querySelectorAll('[data-property-tree]').forEach(b=>b.addEventListener('click',()=>{
       const t=(b.dataset.street==='1'?record.street_trees:record.trees)[Number(b.dataset.index)]||{};
-      open({tree_id:t.tree_id,species_common:t.species_common,evidence_tier:t.evidence_tier,...(t.benefit_value_nzd_y!==undefined?{benefit_value_nzd_y:t.benefit_value_nzd_y}:{total_value_nzd_y:t.total_value_nzd_y}),crown_area_m2:t.crown_area_m2,crown_max_chm_m:t.height_m});
+      // A record not counted opens with its reason in the tile's own fields (cst, nc), so the panel says it at once, and as the
+      // Council record it is: the row names no source, and the ID says which copy of the register (tree-summary.js reads it so).
+      const register=/^akl_tree_crg_/.test(t.tree_id)?'council_tree_register_geomaps':'tree_register_points';
+      const why=NOT_COUNTED.has(t.evidence_tier)?{source_primary:register,...(t.evidence_tier==='which_crown'||t.evidence_tier==='council_removed'?{nc:t.evidence_tier}:{cst:t.evidence_tier})}:{evidence_tier:t.evidence_tier};
+      open({tree_id:t.tree_id,species_common:t.species_common,...why,...(t.benefit_value_nzd_y!==undefined?{benefit_value_nzd_y:t.benefit_value_nzd_y}:{total_value_nzd_y:t.total_value_nzd_y}),crown_area_m2:t.crown_area_m2,crown_max_chm_m:t.height_m});
     }));
   }
 
@@ -246,7 +272,7 @@
     input.addEventListener('focus',()=>{if(input.value.trim()&&list.hidden)run();});
   }
 
-  const api={normText,normStreet,shardKey,parseQuery,label,fullLabel,search,decode,load,render,bind,bindSearch,TENURE};
+  const api={normText,normStreet,shardKey,parseQuery,label,fullLabel,search,decode,load,render,bind,bindSearch,notCountedNote,streetNote,TENURE};
   root.ALTOProperty=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis==='undefined'?window:globalThis);

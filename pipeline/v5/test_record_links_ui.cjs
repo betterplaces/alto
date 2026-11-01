@@ -42,7 +42,7 @@ assert.ok(!L.render(L.link({tree_id:'x',crown_source:'record_seeded_v52'})).incl
 
 // The hover note on a recorded position.
 const tip=L.tip({tree_id:'akl_tree_trp_ACCT0257674',source:'tree_register_points',status:'linked_medium',distance_m:11.56,edge_distance_m:1.29});
-assert.ok(tip.includes('The Council tree register recorded the tree here') && tip.includes('11.6 m away') && tip.includes('(probable match)'));
+assert.ok(tip.includes('The Council tree register (June 2026) recorded the tree here') && tip.includes('11.6 m away') && tip.includes('(probable match)'));
 assert.ok(L.tip({source:'osm_natural_tree',status:'linked_new_crown'}).includes('OpenStreetMap recorded the tree here. ALTO joined it to a crown (crown drawn from the record).'));
 assert.ok(L.tip({source:'unknown',status:'other',distance_m:2}).includes('The source recorded the tree here. ALTO joined it to the crown whose top is 2.0 m away.'));
 assert.deepEqual(L.STATUS_CLASS,{linked_high:'linked',linked_medium:'probable',linked_new_crown:'drawn_from_record'});

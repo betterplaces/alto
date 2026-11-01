@@ -92,7 +92,7 @@
 .ti-prov dt { font: var(--text-label); color: var(--color-text-muted); }
 .ti-prov dd { margin: 0; font: var(--text-label); color: var(--color-text); overflow-wrap: anywhere; }
 .ti-prov dd small { display: block; margin-top: 2px; font: var(--text-caption); color: var(--color-text-muted); }
-.ti-copy { all: unset; display: inline-flex; align-items: center; min-height: var(--target-min); padding: 0 var(--space-1-5); border-radius: var(--radius-xs); font: 600 var(--fs-xs)/1 var(--font-sans); color: var(--color-text-link); cursor: pointer; }
+.ti-copy { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; min-height: var(--target-min); padding: 0 var(--space-1-5); border: 1px solid var(--color-border-input); border-radius: var(--radius-xs); background: var(--color-surface); font: 600 var(--fs-xs)/1 var(--font-sans); color: var(--color-text-link); cursor: pointer; }
 .ti-copy:hover { background: var(--color-surface-tint); }
 .ti-copy:focus-visible { outline: 2px solid var(--color-focus); }
 
@@ -330,3 +330,16 @@
 .ti-me.is-beyond path { stroke-dasharray: 2 2; }
 .ti-rgwrap { margin: 0; }
 .ti-rgwrap .ti-cap { margin-top: 0; }
+/* Release 6.4: a record from Auckland Council's tree register (October 2026) as data-sheet rows, on the panel and the tree
+   page, with the Council's credit line under it. */
+.ti-council { margin: var(--space-2) 0 0; }
+.ti-council + .ti-council { margin-top: var(--space-4); }
+.ti-council-id { margin: 0 0 var(--space-1); font: var(--text-label); font-weight: 600; color: var(--color-text-secondary); }
+.ti-council .ti-kvs { display: grid; margin: 0; }
+.ti-council .ti-kv { display: grid; grid-template-columns: 38% minmax(0, 1fr); gap: var(--space-3); padding: var(--space-1) 0; border-bottom: 1px solid var(--color-border-subtle); }
+.ti-council .ti-kv:last-child { border-bottom: 0; }
+.ti-council .ti-kv dt { font: var(--text-label); color: var(--color-text-muted); }
+.ti-council .ti-kv dd { margin: 0; font: var(--text-label); color: var(--color-text); overflow-wrap: anywhere; }
+.ti-council .ti-kv dd small { display: block; margin-top: 2px; font: var(--text-caption); color: var(--color-text-muted); }
+.ti-council-more { margin-top: var(--space-4); }
+.ti-council-more > summary { cursor: pointer; font: var(--text-label); font-weight: 600; color: var(--color-text-secondary); }

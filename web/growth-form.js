@@ -6,7 +6,8 @@
  * without these fields render nothing here, so an earlier release looks exactly as before.
  *
  * The wording is PHASE2B_RESULT.md section 9 / PHASE2_DECISION.md 13.10 with the v6 decisions; it must match
- * release_tools/v6_common.py WORDING (tests/test_v6_release.py checks). */
+ * release_tools/v6_common.py WORDING (tests/test_v6_release.py checks), and from tool 0.2.18 release_tools/v64_common.py
+ * WORDING and GROUP, which add palm and cabbage_tree (release 6.4, docs/v64_plan.md 3.5 S1 and 6.5). */
 (function(root){
   'use strict';
   const WORDING={
@@ -21,7 +22,12 @@
     palm_or_cabbage_tree:"Likely palm or cabbage tree (model)",
     tree_fern:"Likely tree fern (model)",
     possibly_palm_type:"Possibly palm, cabbage tree or tree fern (model)",
-    not_determined:"Growth form not yet determined"
+    not_determined:"Growth form not yet determined",
+    // Release 6.4 (tool 0.2.18): palm and cabbage tree as separate calls. They replace palm_or_cabbage_tree only when the
+    // retrain is promoted and its cabbage-tree sub-gate (S1) passes; the tool knows both keys before the data can use them
+    // (an unknown key renders nothing). release_tools/v64_common.py WORDING holds the same table.
+    palm:"Likely palm (model)",
+    cabbage_tree:"Likely cabbage tree (model)"
   };
   // Filter and colour groups: [group, label, colour, display keys]. Colours from the design system
   // (palette.js, growth form legend); "not determined" and "not estimated" share the fold colour.
@@ -31,7 +37,7 @@
     ['evergreen','Evergreen broadleaf',C('evergreen'),['evergreen_high','evergreen_medium']],
     ['conifer','Conifer',C('conifer'),['conifer','possibly_conifer']],
     ['deciduous','Deciduous broadleaf',C('deciduous'),['deciduous_high','deciduous_likely']],
-    ['palm_type','Palm, cabbage tree or tree fern',C('palm_type'),['palm_c1','palm_or_cabbage_tree','tree_fern','possibly_palm_type']],
+    ['palm_type','Palm, cabbage tree or tree fern',C('palm_type'),['palm_c1','palm_or_cabbage_tree','tree_fern','possibly_palm_type','palm','cabbage_tree']],
     ['broadleaf','Broadleaf, leaf habit not determined',C('broadleaf'),['broadleaf']],
     ['not_determined','Growth form not determined',C('not_determined'),['not_determined']],
     ['none','Not estimated',C('none'),[]]

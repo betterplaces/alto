@@ -59,7 +59,17 @@ for(const f of ['tree.html','maxima.html']){
 // 4. The build writes site-config.js for its site and stamps its URL with a hash of its content.
 const py=['python3','python'].find(c=>{try{execFileSync(c,['--version'],{stdio:'ignore'});return true;}catch{return false;}});
 if(!py)console.log('csp: python not found; the build check is skipped');
-else for(const [label,args,root,channel] of [['public',['--public','--channel','release','--site-root','.'],'.','release'],['beta',['--channel','beta'],'..','beta']]){
+else {
+  // Tool 0.2.18: the public build refuses a methods page that still holds numbers to fill (v64-methods.html until its
+  // release's outputs are final); a preview build that is never uploaded may take it with --allow-pending-methods.
+  const out=fs.mkdtempSync(path.join(os.tmpdir(),'alto-csp-'))+'/b',page=fs.readFileSync(web+'v64-methods.html','utf8').replace(/<!--fill-held\n[\s\S]*?\n-->\n?/g,'');
+  if(/\sdata-pending[\s>=]/.test(page)){
+    let refused=null;try{execFileSync(py,[path.join(__dirname,'build_web_beta.py'),'--out',out,'--version','0.0.0-test','--public','--site-root','.'],{stdio:'pipe'});}catch(e){refused=String(e.stderr||e.message);}
+    assert.ok(refused&&/v64-methods\.html still holds numbers to fill/.test(refused),'public build: a methods page with numbers to fill is refused');
+  }
+  fs.rmSync(path.dirname(out),{recursive:true,force:true});
+}
+if(py)for(const [label,args,root,channel] of [['public',['--public','--allow-pending-methods','--channel','release','--site-root','.'],'.','release'],['beta',['--channel','beta'],'..','beta']]){
   const out=fs.mkdtempSync(path.join(os.tmpdir(),'alto-csp-'))+'/b';
   try{
     execFileSync(py,[path.join(__dirname,'build_web_beta.py'),'--out',out,'--version','0.0.0-test',...args],{stdio:'pipe'});
@@ -80,4 +90,4 @@ else for(const [label,args,root,channel] of [['public',['--public','--channel','
     assert.ok(fs.readFileSync(path.join(out,'index.html'),'utf8').includes('<script src="./map-app.js?v=tool-0.0.0-test"></script>'),`${label}: map-app.js carries the build stamp`);
   }finally{fs.rmSync(path.dirname(out),{recursive:true,force:true});}
 }
-console.log('csp: scripts from files only on every page, the pinned unpkg paths, settings in site-config.js with a content-hash stamp');
+console.log('csp: scripts from files only on every page, the pinned unpkg paths, settings in site-config.js with a content-hash stamp, a methods page with numbers to fill refused by the public build');

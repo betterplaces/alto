@@ -244,7 +244,7 @@ const fresh=file=>{R._internal.clearField();served=file;asked=[];};
     assert.ok(tp.includes("R.enrich(rec,env,{parts:['history','corrections','field'],onPart})"),'tree page: the field part with the first parts');
     assert.ok(/else if\(name==='field'\)\{if\(rec\.field\?\.status==='ready'\)\{/.test(tp),'tree page: redraws only for a tree in the file');
     assert.ok(tp.includes("const field=I.fieldRows(rec)")&&tp.includes('<h3 class="ti-h3">Field measurements</h3>${field}'),'tree page: rows under the band');
-    assert.ok(map.includes('parts: ["context", "field"]')&&map.includes('if (full.field?.status !== "ready") return;')&&map.includes('metricsSection.outerHTML = ALTOTreePanel.metrics(full);'),'map: the part, and a redraw only for a tree in the file');
+    assert.ok(map.includes('parts: ["context", "field", "planting"]')&&map.includes('if (full.field?.status !== "ready") return;')&&map.includes('metricsSection.outerHTML = ALTOTreePanel.metrics(full);'),'map: the part, and a redraw only for a tree in the file');
     assert.ok(map.includes('siteRoot: SITE_ROOT,')&&ws.includes('root.ALTOTreeRecord.fieldFile({siteRoot:config.siteRoot})')&&ws.includes('await field;'),'comparison: waits for the file');
     assert.ok(!/console\./.test(src('tree-record.js').slice(src('tree-record.js').indexOf('// ---------- field measurements ----------'),src('tree-record.js').indexOf('// ---------- identity ----------'))),'no logging');
     // Nothing on the host blocks or rewrites the file, and the policy allows the same-origin read.

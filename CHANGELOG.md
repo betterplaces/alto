@@ -5,6 +5,72 @@ Two sections: the **Tool** (the interface, semantic versions) and the **Data** (
 
 ## Tool
 
+### 0.2.18 (2 November 2026)
+
+Reads data release 6.4 (Auckland Council's tree register, October 2026) and still reads release 6.3; it goes live before
+the 6.4 data.
+
+- The October 2026 copy of the Council's tree register (`council_tree_register_geomaps`, GeoMaps, retrieved 18 Oct 2026)
+  as a source beside the June 2026 copy. The legend keeps three register entries, street, park and other or no owner, and
+  each matches both copies by the owner each records in its own words (Auckland Transport or Road Reserve Tree; Auckland
+  Council Parks, Park Tree or Heritage Tree; the others).
+- Tree page and panel: each October record as a data sheet (SAP ID, site, owner and status in the Council's words, the
+  names as recorded with the Council's codes and the accepted name, type and origin as supplied, the planting date only
+  where plausible, "Council record updated", the retrieval date, its June pair and its link), with the Council's credit
+  line under it; the panel shows the same rows for two records and points to the tree page for the rest. New lines: the
+  Council's status, its sentence shown whole as the release words it ("Auckland Council's tree register (October 2026)
+  lists this tree as Removed …", or "… lists a tree at this crown as Stump …" for a record only linked to the crown),
+  "Not counted as a separate tree", "Several species recorded", "Recorded in June 2026 as …", "NZ Tree Register records it
+  as …" and "Species from the NZ Tree Register".
+- Release 6.4's re-run height and record checks (`checks_v64`) replace release 6.3's on the tree page and in comparisons
+  where a record carries one, a cleared check included, so the page agrees with the map.
+- A tree's name follows release 6.4's species decision (`tree_species`): where an October record or the NZ Tree Register
+  names the species and another record stands for the tree, the page names that species and its source.
+- The tree page reads a crown's October records beside its other records: a June record's October pair, the record that
+  names the species and the records of the Council's status labels, with their SAP IDs among the tree's identifiers.
+- Map: a marker the Council lists as removed, a stump or dead (`cst`) gets a dashed ring, and is hollow only where no crown
+  is linked (a 2024 crown stays a counted tree); a marker not counted as a separate tree (`nc`) is faded in its colour with a
+  dark outline, in every colour mode. Filters › Status shows either alone (from release 6.4). The map's data credit names
+  the October copy once a release that uses it is live. About,
+  Area and each property give the count of Council records not counted separately beside the tree total (the release
+  metadata's `counting_v64`; each parcel's `n_council_records_not_counted`).
+- Growth form: the keys `palm` ("Likely palm (model)") and `cabbage_tree` ("Likely cabbage tree (model)") in the palm-type
+  group, ready for a promoted retrain; release 6.4 uses them only if its cabbage-tree check passes.
+- Tree links and the search: a SAP ID (10 digits, alone or after "SAP") opens its Council record's tree; `crg` record IDs
+  resolve through the alias table. KYTE's resolver needs the same rule.
+- Release 6.4's methods page, `v64-methods.html`, linked from the methods index, the overview and every methods page once
+  release 6.4 is live (`web/release-gate.js`; the changelog's 6.4 data entry likewise), so the tool can go live first and
+  stay live after a data rollback. Its measured numbers and a promoted retrain's results are
+  filled from the release's own outputs (`pipeline/tool/fill_v64_methods.py`, which can fill a page again when an outcome
+  changes), and the public build refuses it while any is missing; a preview build that allows missing numbers writes no
+  upload manifest. Sources and credits: the October register's credit row ("Used with the Council's permission."), its
+  note, the June row's added sentence, and the published-height sources as corrected on 19 Oct 2026.
+- Property: a Council street record not counted as a separate tree stays in the street list under its label ("Council:
+  stump", "Council: removed", "Council: dead", "not counted separately") with no value. The list says how many there are
+  (`n_street_nearby_not_counted`), and the sentence on counted street trees shows only when there are some, so a parcel with
+  only labelled records no longer reads "0 street trees". Opening one shows its reason at once.
+- Notable Group of Trees areas: an area has a faint tint under its dashed outline, and selecting open ground inside it gives
+  its name and Schedule 10 item; a tree inside keeps the press, and its panel names the area, as before. The search finds a
+  group by its name, by its item number, or from a street or address beside it, to within 150 m: "Niagara" offers item 2845,
+  "Pohutukawa, tree fern", about 30 m from Niagara Place. Choosing one switches the layer on and shows the area. A group's
+  name takes no street's place: "Puriri" lists the species, the groups and the streets, and Enter on "Grove" goes to Grove
+  Road. The legend says so.
+- Tree page: the street-level Mapillary photograph, where a tree has one, is a button among the page's actions, with its date
+  and credit. ALTO still links to it and does not copy it, and the section under the aerial surveys keeps the full wording.
+- Tree page: the actions stand apart from the record, in a tinted panel of buttons headed "Actions" and "Add to this record",
+  each with an icon and a label. "Know this tree?" is now "Add a ground visit (KYTE)". The top bar's Map, Share and Cite and
+  each Copy are outlined as buttons, and each KYTE task under Ground visits and contributions ends in "Open in KYTE".
+- Map panel: up to a height of 1000 px the whole panel scrolls with the Filters, Layers and Area buttons held in reach, as it
+  already did to 700 px, and an open drawer starts just under them. At 1366×768 the Filters list had a scroll box of
+  142 px; every group now shows at once at 1366×768 and at 1440×900.
+
+Tests: the v6.4 fixtures, in the dataset and field names release 6.4 writes (council records, status, counting, species
+decisions and lines), and the v6.3 fixtures on the panel and the tree page; the register legend on both copies; `cst` and `nc` marks and filters; the SAP ID resolver; the
+growth-form keys against `release_tools/v64_common.py`; the methods page and its fill; the credits page against
+`release_tools/v64_licences.py`; colour vision; the marks evaluated as the map draws them; the re-run checks; the release
+6.4 links and changelog entry held until that release is live; a parcel with only labelled street records; a group area's
+popup and its search by name, item and street; the tree page's action panel and the laptop-height panel.
+
 ### 0.2.17.1 (29 October 2026)
 
 - Tree permalinks now use alto.org.nz (`https://alto.org.nz/tree/<number>`) wherever a tree's link is shown, copied,
@@ -744,7 +810,18 @@ panel, land filter, Council recorded positions layer (v5.2).
 
 ## Data
 
-### v6.3 (17 October 2026, `20261017-v6.3`)
+### v6.4 (19 October 2026)
+<!-- from-release 6.4: the published changelog lists this entry once release 6.4 is live (web/release-gate.js) -->
+
+Auckland Council's tree register as published on GeoMaps (Park Asset (Public View)), retrieved 18 Oct 2026: 392,671
+records beside the June 2026 copy, paired one to one with it within 10 m (45,213 pairs) and linked to the 2024 LiDAR
+crowns with the release 5.2 linker, refitted. October records join the trees they describe or become new record markers
+with new tree numbers; records the Council marks Removed, Stump or Dead are labelled (`cst`); markers whose only evidence
+is a record left between crowns, or a Removed, Stump or Dead status with no 2024 crown, are reported in a separate count (`nc`).
+Species by a stated precedence, with the register's names; a pre-registered growth-form retrain. No marker moves and
+every v6.3 tree number continues. Tool: 0.2.18.
+
+### v6.3 (17 October 2026)
 
 The benefit value is stormwater plus carbon (about NZ$76.7 million a year, down from about NZ$295 million, which
 also counted air quality and cooling); PM2.5 removal and the cooling index are kept in the full record and not

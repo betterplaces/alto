@@ -6,7 +6,7 @@
  *   map=<zoom>/<lat>/<lon>     the camera ("17.25/-36.85123/174.76321"; more decimals the closer the zoom)
  *   colour=<mode>              the Colour by mode (source is the default)
  *   src=<keys>                 sources shown, when not all of them (comma-separated keys; "none" for none)
- *   status=<keys>              status: show only (protected)
+ *   status=<keys>              status: show only (protected; from release 6.4 also council_status, not_counted)
  *   quality=<keys>             link status shown, when not all
  *   land=<keys>                land groups shown, when not all
  *   forms=<keys>               growth forms shown, when not all

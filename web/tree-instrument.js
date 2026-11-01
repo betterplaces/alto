@@ -195,6 +195,23 @@
     const ls=rec.lines||[];if(!ls.length)return '';
     return `<ul class="${cls}">${ls.map(l=>`<li data-line="${esc(l.key)}"${l.tone?` data-tone="${esc(l.tone)}"`:''}><b>${esc(l.label)}</b>${l.text?` · ${esc(l.text)}`:''}${l.links?.length?` ${l.links.map(a=>`<a href="${esc(a.href)}"${/^https?:/.test(a.href)?' target="_blank" rel="noopener"':''}>${esc(a.text)}</a>`).join(' · ')}`:l.href?` <a href="${esc(l.href)}">Method</a>`:''}</li>`).join('')}</ul>`;
   }
+  // Release 6.4: each record from Auckland Council's tree register (October 2026) on this tree, as data-sheet rows (SAP ID,
+  // site, owner and status in the Council's words, the names as recorded and the accepted name, type and origin as supplied,
+  // the planting date only when plausible, "Council record updated", the retrieval date), with the Council's credit line
+  // under each record (docs/v64_plan.md 5.2). variant 'panel' shows the first records only, with the key rows.
+  // Every row of each record, on the panel as on the tree page (plan 6.3). The panel shows two records and points to the tree
+  // page for the rest; the tree page shows 20 and lists the rest under a summary.
+  function councilBlock(rec,{variant='page',max=variant==='panel'?2:20,heading=true}={}){
+    const list=rec.council||[];if(!list.length)return '';
+    const one=x=>{const rows=x.rows;
+      const dl=rows.map(r=>`<div class="ti-kv" data-council="${esc(r.key)}"><dt>${esc(r.label)}</dt><dd>${esc(r.value)}${r.sub?`<small>${esc(r.sub)}</small>`:''}</dd></div>`).join('');
+      const links=(x.links||[]).map(l=>`<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.text)}</a>`).join(' · ');
+      return `<div class="ti-council" data-record="${esc(x.treeId)}">${list.length>1?`<p class="ti-council-id">${esc(x.sap?`SAP ID ${x.sap}`:x.treeId)}${x.self?' · this record':''}</p>`:''}<dl class="ti-kvs">${dl}</dl>`+
+        `${x.credit?`<p class="ti-cap ti-council-credit">${esc(x.credit)}${links?` ${links}`:''}</p>`:''}</div>`;};
+    const shown=list.slice(0,max),rest=list.slice(max),more=rest.length,many=`${nf(more)} more Council record${more===1?'':'s'} on this tree`;
+    const tail=!more?'':variant==='panel'?`<p class="ti-cap">${many}: on the tree page.</p>`:`<details class="ti-council-more"><summary>${many}</summary>${rest.map(one).join('')}</details>`;
+    return `${heading?`<h3 class="ti-h3">Auckland Council tree register, October 2026</h3>`:''}${shown.map(one).join('')}${tail}`;
+  }
   // Release 6.3: the map marker lies inside a polygon of Council's Notable Group of Trees Overlay (group_area dataset). The
   // release's own line, which never says the tree is scheduled or protected; left out where the schedule line already
   // places the tree in that scheduled group.
@@ -839,7 +856,7 @@
     return {title,primary,mapHref,html};
   }
 
-  const api={KINDS,LABELS,SECTIONS,estimateBadge,fmt,fmtValue,fmtRange,text,line,sourceName,rangeBar,stageBar,classBar,bandBar,stageShare,eyebrow,title,crownForm,scheduleLine,protectionLine,groupAreaLine,releaseLines,evidence,evidenceRow,councilPosition,surveyCodes,badges,versionLine,metric,strip,missing,fieldRows,
+  const api={KINDS,LABELS,SECTIONS,estimateBadge,fmt,fmtValue,fmtRange,text,line,sourceName,rangeBar,stageBar,classBar,bandBar,stageShare,eyebrow,title,crownForm,scheduleLine,protectionLine,groupAreaLine,releaseLines,councilBlock,evidence,evidenceRow,councilPosition,surveyCodes,badges,versionLine,metric,strip,missing,fieldRows,
     provenance,years,yearsNote,rateText,surveySentence,heightFigure,surveyChart,crownFigure,figureKey,imageryText,regrowthLine,lost,rootRows,METRICS,distStrip,contextLines,contextSentence,boardName,
     matrix,cellQuantity,teasers,pageLinks,setYear,bind,quantity,nice,ticks,money,sig2,areaText,hybrid,esc,idLine,statusView,stickyPlan,sectionScroll};
   root.ALTOInstrument=api;

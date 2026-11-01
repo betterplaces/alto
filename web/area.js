@@ -40,12 +40,16 @@
 
   function summarise(features){
     const seen=new Set(),a={count:0,crownArea:0,crownCount:0,heightSum:0,heightCount:0,tallest:null,tall:[],flagged:0,largest:null,topValue:null,value:0,valueCount:0,valueBasis:null,runoff:0,carbon:0,pm25:0,
-      protected:0,quality:{linked:0,probable:0,drawn:0,unlinked:0},uncertain:0,sources:{},stages:{},heights:HEIGHT_BINS.map(()=>0),growth:{},species:new Map(),recorded:0,multi:new Map(),multiCount:0};
+      protected:0,quality:{linked:0,probable:0,drawn:0,unlinked:0},uncertain:0,sources:{},stages:{},heights:HEIGHT_BINS.map(()=>0),growth:{},species:new Map(),recorded:0,multi:new Map(),multiCount:0,
+      notCounted:0,notCountedBy:{},councilStatus:0};
     const best=(slot,v,p,f)=>{if(v!==null&&(a[slot]===null||v>a[slot].value))a[slot]={value:v,id:p.tree_id,coords:f.geometry?.type==='Point'?f.geometry.coordinates:null,props:p};};
     for(const f of features){
       const p=f.properties||f,id=p.tree_id;if(!id||seen.has(id))continue;seen.add(id);a.count++;
       const c=S()?S().classify(p):{primary:'lidar',quality:'linked',protected:false};
       a.sources[c.primary]=(a.sources[c.primary]||0)+1;a.quality[c.quality]++;if(c.protected)a.protected++;
+      // Release 6.4: markers not counted as separate trees (nc), by reason, and markers carrying the Council's status (cst).
+      if(c.notCounted){a.notCounted++;a.notCountedBy[c.notCounted]=(a.notCountedBy[c.notCounted]||0)+1;}
+      if(c.councilStatus)a.councilStatus++;
       if(UNCERTAIN.includes(p.evidence_tier))a.uncertain++;
       // Release 6.3 flags (release-fields.js): a marker whose height or record link is flagged never ranks as the largest,
       // tallest or highest-benefit tree in view; its counted values stay in the sums (a height not plausible carries none).
@@ -167,10 +171,19 @@
   function tallLine(a){if(!a.tall.length)return '';const more=a.tall.length-3,checked=a.tall.some(t=>t.check);
     return row(checked?'Heights flagged by the height check':`Heights of ${tallM()} m or more`,a.tall.slice(0,3).map(t=>`${nf(t.value,1)} m · ${t.check?`height ${CHECK_WORDS[t.check]}`:'flagged'}`).join('<br>')+(more>0?`<br>and ${nf(more)} more`:''),
       checked?'not in the tallest or the mean; left out of rankings and Species maxima':tallNote(),a.tall[0].coords?'tall':null);}
+  // Release 6.4: "Council records not counted separately": markers whose only evidence is a Council record left between
+  // crowns, or a Removed, Stump or Dead status with no 2024 crown. They stay on the map; the tree total leaves them out.
+  const NC_PARTS={which_crown:'between crowns',council_removed:'removed, stump or dead with no 2024 crown'};
+  function notCountedRow(n,by,{note=''}={}){
+    if(!n)return '';
+    const parts=Object.entries(by||{}).filter(([k,v])=>NC_PARTS[k]&&v).map(([k,v])=>`${nf(v)} ${NC_PARTS[k]}`);
+    return row('Council records not counted separately',nf(n),[parts.join('; '),note||'on the map; left out of the tree total'].filter(Boolean).join('; '));
+  }
   function liveRows(a,{sample=false}={}){
-    if(sample)return `<dl class="ar">${row('Map markers drawn',`${nf(a.count)}`,'a sample at this zoom')}${a.protected?row('Linked to Schedule 10',nf(a.protected),'of the markers drawn'):''}</dl>
+    if(sample)return `<dl class="ar">${row('Map markers drawn',`${nf(a.count)}`,'a sample at this zoom')}${a.protected?row('Linked to Schedule 10',nf(a.protected),'of the markers drawn'):''}${notCountedRow(a.notCounted,a.notCountedBy,{note:'of the markers drawn'})}</dl>
       <p class="area-sample" role="note">Zoom in to 16 to total this view: crown area, height, the tallest tree, benefits, carbon and stormwater are not summed over a sample.</p>`;
     return `<dl class="ar">${row('Map markers',nf(a.count),a.protected?`${nf(a.protected)} linked to Schedule 10`:'')}
+      ${notCountedRow(a.notCounted,a.notCountedBy)}
       ${row('Crown area',areaText(a.crownArea),'sum of crowns, overlaps included')}
       ${row('Tallest in this view',a.tallest?`${nf(a.tallest.value,1)} m`:NONE,a.meanHeight!==null?`mean ${nf(a.meanHeight,1)} m`:'',a.tallest?.coords?'tallest':null)}
       ${tallLine(a)}
@@ -186,7 +199,7 @@
     if(scope.kind==='region'){
       if(scope.error)return h+`<p class="area-note" role="status">${esc(scope.error)}</p>`;
       const t=scope.totals||{};
-      h+=`<dl class="ar">${row('Map markers',t.markers!=null?nf(t.markers):NONE,t.lidar!=null?`${nf(t.lidar)} found in the 2024 LiDAR survey`:'')}${row('Crowns',t.crowns!=null?nf(t.crowns):NONE,'LiDAR crowns 3 m or taller; a crown can hold several trees')}${row('Linked to Schedule 10',t.schedule!=null?nf(t.schedule):NONE,'map markers linked to the Notable Trees schedule')}
+      h+=`<dl class="ar">${row(t.notCounted?'Trees counted':'Map markers',t.markers!=null?nf(t.markers):NONE,t.lidar!=null?`${nf(t.lidar)} found in the 2024 LiDAR survey`:'')}${t.notCounted?notCountedRow(t.notCounted.total,{which_crown:t.notCounted.whichCrown,council_removed:t.notCounted.councilRemoved}):''}${row('Crowns',t.crowns!=null?nf(t.crowns):NONE,'LiDAR crowns 3 m or taller; a crown can hold several trees')}${row('Linked to Schedule 10',t.schedule!=null?nf(t.schedule):NONE,'map markers linked to the Notable Trees schedule')}
         ${row('Benefits',t.value!=null?`${about(t.value,{prefix:'NZ$'})} a year ${EST}`:NONE,`${basisWords(t.valueBasis)}sum of the markers’ yearly estimates; sensitivity scenario; ${NOT_RANGED}`)}${row('Stormwater',t.runoff!=null?`${about(t.runoff,{unit:'m³'})} a year ${EST}`:NONE,`runoff avoided; ${NOT_RANGED}`)}${row('Carbon stored',t.carbon!=null?`${about(t.carbon,{unit:'t CO₂e'})} ${EST}`:NONE,NOT_RANGED)}</dl>
         <p class="area-note">Totals for ${esc(scope.release||'the current release')}, from its release metadata. For composition by source, height class and species, choose a local board or this view at zoom 16.</p>`;
       return h+maximaCard(scope.maxima,'Auckland',{base:scope.base});
@@ -205,6 +218,7 @@
       // The parcel's benefit total: release 6.3 benefit_value_nzd_y (stormwater and carbon), release 6.2 total_value_nzd_y.
       const pb=FD().benefit(P)||{value:null,low:null,high:null};
       h+=`<dl class="ar">${row('Map markers',nf(num(P.n_trees)||0),`${nf(num(P.n_confident)||0)} confident · ${nf(num(P.n_uncertain)||0)} possible`)}
+        ${(nc=>nc?notCountedRow(nc.total,{which_crown:nc.whichCrown,council_removed:nc.councilRemoved},{note:'on the parcel; left out of its totals'}):'')(FD()?.parcelNotCounted?.(P)||null)}
         ${row('Canopy over the parcel',`${nf(num(P.canopy_m2)||0)} m²`,`${nf(num(P.canopy_cover_pct)||0)}% of ${ha(num(P.area_m2)||0)}`)}
         ${row('Tallest',tallest!==null?`${nf(tallest,1)} m`:NONE,'',a.tallest?.coords?'tallest':null)}
         ${flagged.length||(num(P.tallest_m)!==null&&num(P.tallest_m)>=tallM())?row(`Heights of ${tallM()} m or more`,(flagged.length?flagged:[num(P.tallest_m)]).slice(0,3).map(v=>`${nf(v,1)} m · flagged`).join('<br>'),'unusually tall for Auckland: possibly a power line, structure or noise'):''}
@@ -217,7 +231,7 @@
     if(!a.count)return h+`<p class="area-note">${esc(scope.empty||'No markers drawn here. Move the map, zoom in or clear filters.')}</p>`;
     return h+liveRows(a,{sample:!!scope.sample})+breakdowns(a,{sample:!!scope.sample});
   }
-  const api={summarise,render,highlightExpr,maximaCard,HEIGHT_BINS,about,get TALL_M(){return tallM();}};
+  const api={summarise,render,highlightExpr,maximaCard,notCountedRow,HEIGHT_BINS,about,get TALL_M(){return tallM();}};
   root.ALTOArea=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis==='undefined'?window:globalThis);

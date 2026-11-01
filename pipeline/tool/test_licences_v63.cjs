@@ -45,7 +45,7 @@ const page=fs.readFileSync(web+'credits.html','utf8');
   assert.equal((page.match(/<li><strong>iNaturalist<\/strong>/g)||[]).length,1,'observations: the palm check’s row only');
   assert.ok(!/match(ed|ing)? .{0,40}iNaturalist|iNaturalist .{0,60}match/i.test(page),'no iNaturalist matching credit yet');
   assert.ok(!/\bAI\b|by hand|by eye|champion/i.test(visible(page)),'public wording');
-  assert.ok(page.includes('<div><dt>Tool</dt><dd>0.2.12</dd></div>'));
+  assert.ok(page.includes('<div><dt>Tool</dt><dd>0.2.18</dd></div>'),'the page names the tool it was last updated with');
 }
 // credits-page.js: the release 6.3 row is hidden while release 6.2 is live and listed from release 6.3.
 async function rowHidden(metadata){

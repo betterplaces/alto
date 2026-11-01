@@ -92,7 +92,7 @@ for(const id of [DET,REG,NOT]){
   assert.equal(rec.roots.stored.rpaRadius,dd.roots.rpa_radius_m);
   for(const x of quantities(rec))if(x.range)assert.notEqual(x.range.text.replace(/ .*$/,'').split('–')[0],x.range.text.replace(/ [^–]*$/,'').split('–')[1]?.replace(/ .*$/,''),`${id} ${x.key}: zero-width range ${x.range.text}`);
   for(const s of strings(R.toJSON(rec)))assert.ok(!/(\d[\d.,]*)–\1 (m|cm|m²)\b/.test(s),`zero-width range in "${s}"`);
-  assert.deepEqual(rec.release.public,{text:'Release 6 · 11 Oct 2026 · Tool 0.2.17.1',preview:true,number:'6',date:'11 Oct 2026'});
+  assert.deepEqual(rec.release.public,{text:'Release 6 · 11 Oct 2026 · Tool 0.2.18',preview:true,number:'6',date:'11 Oct 2026'});
   // Parts that need the network start as pending.
   for(const p of ['context','imagery','place','photos','scenario'])assert.equal(rec[p].status,'pending',p);
   assert.equal(rec.lidar.points.status,'pending');

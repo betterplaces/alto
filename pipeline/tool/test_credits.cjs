@@ -118,13 +118,17 @@ for(const f of ['tree-model.js','tree-webgl.mjs'])assert.ok(read(f).includes("co
 // ---- sources panel and records
 const S=require(web+'sources.js');
 assert.ok(S.source('osm').note.includes('© OpenStreetMap contributors, ODbL'),'OpenStreetMap source line: ODbL');
-for(const k of ['register_parks','register_at','register_other'])assert.ok(S.source(k).note.includes('Retrieved June 2026'),`${k}: retrieval date`);
+// Release 6.4 (tool 0.2.18): each register entry names both copies and their retrieval dates, and each copy's owner labels.
+for(const k of ['register_parks','register_at','register_other'])assert.ok(S.source(k).note.includes('June 2026 copy')&&S.source(k).note.includes('retrieved June 2026')&&S.source(k).note.includes('October 2026 copy (GeoMaps, retrieved 18 Oct 2026'),`${k}: both copies and their retrieval dates`);
+assert.ok(S.source('register_at').note.includes('Auckland Transport')&&S.source('register_at').note.includes('Road Reserve Tree'));
+assert.ok(S.source('register_parks').note.includes('Auckland Council Parks')&&S.source('register_parks').note.includes('Park Tree and Heritage Tree'));
+assert.ok(['Developer Tree','Private Tree','Undefined'].every(w=>S.source('register_other').note.includes(w)));
 assert.equal(S.source('kauri').label,'Ruru kauri survey (Auckland Council)');
 assert.ok(S.source('kauri').note.includes('Bio Info Team, Environmental Services, Auckland Council')&&S.source('kauri').note.includes('Not a complete record; verify before relying on it.'));
 assert.ok(!/RŪRU/.test(['sources.js','palette.js','record-links.js','tree-summary.js','area.js','v52-methods.html'].map(read).join('')),'the Council title is Ruru, without macrons');
 
 // ---- methods pages, changelog and the build
-for(const f of ['v5-methods.html','v51-methods.html','v52-methods.html','v6-methods.html','v61-methods.html','v62-methods.html','v63-methods.html']){
+for(const f of ['v5-methods.html','v51-methods.html','v52-methods.html','v6-methods.html','v61-methods.html','v62-methods.html','v63-methods.html','v64-methods.html']){
   const h=read(f);
   assert.ok(/<p class="credit">[\s\S]*?<a href="\.\/credits\.html">Sources and credits<\/a>[\s\S]*?<\/p>/.test(h),`${f}: footer links Sources and credits`);
   assert.ok(h.includes('Waipapa Taumata Rau</span> | University of Auckland'),`${f}: university named with the bar`);
@@ -132,10 +136,11 @@ for(const f of ['v5-methods.html','v51-methods.html','v52-methods.html','v6-meth
 const v6=read('v6-methods.html');
 for(const s of ['DINOv2 embeddings (Meta; Apache License 2.0)','LightGBM (Microsoft; MIT licence)','DeepForest (Weecology; MIT licence)','torchvision (BSD 3-Clause)','doi:10.15468/ab3s5x','each under its observer’s licence'])assert.ok(v6.includes(s),'v6 methods: '+s);
 const build=fs.readFileSync(path.join(__dirname,'build_web_beta.py'),'utf8');
-assert.ok(build.includes("CREDITS_PAGE = 'credits.html'")&&/p = out \/ CREDITS_PAGE\n\s+p\.write_text\(site_links\(stamp_assets\(p\.read_text\(\), stamp\), root\)\)/.test(build),'every build ships credits.html with the build stamp');
+assert.ok(build.includes("CREDITS_PAGE = 'credits.html'")&&/p = out \/ CREDITS_PAGE\n\s+p\.write_text\(site_links\(stamp_assets\(HELD_PARAGRAPH\.sub\('', p\.read_text\(\)\), stamp\), root\)\)/.test(build),'every build ships credits.html with the build stamp, and no held text');
+assert.ok(!/planting dates|Planted about/i.test(read('credits.html').replace(/<!--fill-held\n[\s\S]*?\n-->\n?/g,'')),'credits: no planting date of ALTO\'s while they are held for release 6.5');
 assert.ok(!/SKIP = \{[^}]*credits\.html/.test(build),'credits.html is not skipped in the beta build');
 assert.ok(build.includes(`p.write_text(p.read_text().replace(f'"./site-config.js?v={stamp}"', f'"./site-config.js?v={config_stamp}"'))`),'credits.html reads the build\'s site settings');
-assert.ok(build.includes(`'<p><a href="./credits.html">Sources and credits</a> · <a href="./">ALTO map</a></p></body></html>\\n'`),'changelog and versioning pages link Sources and credits');
+assert.ok(build.includes(`'<p><a href="./credits.html">Sources and credits</a> · <a href="./">ALTO map</a></p>'`)&&build.includes(`'<script src="./release-gate.js?v=tool-' + h.escape(version) + '"></script></body></html>\\n'`),'changelog and versioning pages link Sources and credits');
 const ht=read('htaccess.example');
 assert.ok(!ht.includes('*.tile.openstreetmap.org')&&(ht.match(/https:\/\/tile\.openstreetmap\.org/g)||[]).length===2,'CSP: tile.openstreetmap.org in connect-src and img-src');
 {const csp=/Header always set Content-Security-Policy "([^"]+)"/.exec(ht)[1],d=Object.fromEntries(csp.split(';').map(x=>x.trim().split(/\s+/)).filter(x=>x[0]).map(([k,...v])=>[k,v]));

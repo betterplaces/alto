@@ -14,13 +14,15 @@
  *  - Height classes use sequential steps 300, 500, 700 and 900. Neighbouring steps 400–700 are ΔE2000 7.1–7.7
  *    apart for every viewer.
  * Categories that share a colour differ by mark: a ring (Notable Trees schedule), a hollow marker (no crown linked), a
- * dashed ring (possible duplicate), a dashed crown outline (crown drawn from the record).
+ * dashed ring (possible duplicate), a dashed crown outline (crown drawn from the record), and from release 6.4 a hollow marker
+ * in a dashed ring (Council status: removed, stump or dead) and a faded marker with a dark outline (not counted as a separate
+ * tree).
  *
  * Never red or brick against green or olive with the same mark (the hard rule; the test checks it in normal vision):
  *  - Growth form: "Broadleaf, leaf habit not determined" is the light green of the sequential ramp (--viz-seq-300) in
  *    place of slot 5 brick, which stood beside slot 1 green (evergreen broadleaf) with the same dot (tool 0.2.9).
  *  - Source: the Notable Trees schedule keeps slot 5 brick, drawn as a dot with the schedule ring (every schedule record
- *    carries it on the map), so it differs by mark from Council tree register · Parks (slot 1 green). */
+ *    carries it on the map), so it differs by mark from Council tree register · park (slot 1 green). */
 (function(root){
   'use strict';
   const FALLBACK={
@@ -60,9 +62,9 @@
   const r=(key,label,tok,mark='dot',extra={})=>({key,label,token:tok,mark,...extra});
   const LEGENDS={
     source:{title:'Source',kind:'categorical',note:'The marker’s own record. A tree can have several sources.',rows:[
-      r('register_parks','Council tree register · Parks','--viz-src-council-parks'),
-      r('register_at','Council tree register · Auckland Transport','--viz-src-auckland-transport'),
-      r('register_other','Council tree register · owner not recorded',MAP_OTHER),
+      r('register_parks','Council tree register · park','--viz-src-council-parks'),
+      r('register_at','Council tree register · street','--viz-src-auckland-transport'),
+      r('register_other','Council tree register · other or no owner',MAP_OTHER),
       // Every Notable Trees schedule record is drawn with the schedule ring, so it differs by mark from Council Parks.
       r('notable','Notable Trees schedule','--viz-src-notable-schedule','ringed-dot',{detail:'With the schedule ring'}),
       r('community','Community records','--viz-src-community','dot',{keys:['osm','kauri'],detail:'OpenStreetMap, Ruru kauri survey'}),
@@ -107,7 +109,10 @@
       r('protected','Notable Trees schedule','--color-protected','ring',{detail:'Linked to an entry of Schedule 10 (Auckland Unitary Plan)'}),
       r('unlinked','No crown linked','--viz-conf-none','hollow',{detail:'Hollow marker, outlined in the tree’s colour'}),
       r('crown','Crown, 2024 LiDAR survey','--viz-seq-700','crown',{detail:'Outlined in the tree’s colour'}),
-      r('drawn','Crown drawn from the record','--viz-seq-700','crown-dashed',{detail:'Dashed outline, awaiting confirmation'})]},
+      r('drawn','Crown drawn from the record','--viz-seq-700','crown-dashed',{detail:'Dashed outline, awaiting confirmation'}),
+      // Release 6.4 (fromRelease: shown while that release or a later one is live). Shapes and weights carry them.
+      r('council_status','Council status: removed, stump or dead','--neutral-700','status-ring',{detail:'A dashed ring round the marker, which is hollow where no 2024 crown is linked; Auckland Council tree register, October 2026',fromRelease:6.4}),
+      r('not_counted','Not counted as a separate tree','--neutral-700','faded',{detail:'Faded in the tree’s colour, with a dark outline; reported in a separate count',fromRelease:6.4})]},
     // Colour-coded layers (Layers drawer).
     canopy:{title:'Canopy cover by local board',kind:'ordinal',note:'Earlier canopy assessment.',rows:[
       r('c0','Under 15%','--viz-seq-200','fill',{from:0,to:15,alpha:0.75}),

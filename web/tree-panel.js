@@ -25,7 +25,9 @@
     h+=maxBadge(rec);
     const cf=I().crownForm(id);if(cf)h+=`<p class="tp-gf">${esc(cf)}</p>`;
     if(rec.loaded||id.protectionStatus?.status==='scheduled')h+=`<div class="tp-sched">${I().protectionLine(rec,{cls:'ti-prot tp-prot'})}</div>`;
-    if(rec.loaded)h+=I().releaseLines(rec,{cls:'ti-lines tp-lines'});
+    // The release's lines; a slot of its own, so a line that arrives later (a planting date, in a release that has them; held for release 6.5) is drawn in place. From the tile
+    // alone, the lines it can say (the Council's status, the counting rule).
+    if(rec.loaded||rec.lines?.length)h+=`<div class="tp-lines-slot">${I().releaseLines(rec,{cls:'ti-lines tp-lines'})}</div>`;
     return h+I().badges(rec,{icon:V().icon,recordsHref:`${String(treeUrl).replace(/#.*$/,'')}#m-records`})+ids(rec,{note})+'</header>';
   }
   // Species maxima (tool 0.2.8): the tree page's "Maximum · …" line, kept to one line (species-maxima.js; clear leads
@@ -77,6 +79,12 @@
     const cap=`<p class="ti-cap"><span class="tp-imagery">${esc(I().imageryText(null))}</span>. ${root.ALTOCredits?.aerialFigure()||''}${P?` LiDAR returns per 1 m of height: ${nf(P.total)}.`:''} <a class="ti-mlink" href="${esc(base)}#m-structure">Method</a></p>`;
     return sec('tpLinked','Crown by survey','Select a year',`${I().years(rec,{note:true})}<div class="ti-linked${hf?'':' no-height'}">${chip}${hf?`<figure style="margin:0">${hf}</figure>`:''}</div>${I().figureKey(rec,{geometry:!!geometry,profile:!!hf})}${cap}<p class="ti-say">${esc(I().surveySentence(rec))}</p>`);
   }
+  // Release 6.4: the tree's records from Auckland Council's tree register (October 2026), as data-sheet rows with the
+  // Council's credit line; every row and record is on the tree page.
+  function council(rec){
+    if(!rec.loaded||!rec.council?.length)return '';
+    return sec('tpCouncil','Council record',`Auckland Council tree register, October 2026${rec.council.length>1?` · ${nf(rec.council.length)} records`:''}`,I().councilBlock(rec,{variant:'panel',heading:false}));
+  }
   function lost(rec){
     return sec('tpLost','If it were lost',rec.loaded&&(rec.measures?.replacementYears||rec.measures?.benefits)?'Estimates':'',I().lost(rec,{variant:'panel'}));
   }
@@ -94,14 +102,14 @@
     return open(rec)+identity(rec,{treeUrl,note})+actions(rec,{treeUrl,saved,savedCount,kyteBase})+rest(rec,{treeUrl,geometry})+'</article>';
   }
   const open=rec=>`<article class="tp ti-scope" data-loaded="${rec.loaded?'true':'false'}" aria-labelledby="tpName">`;
-  const rest=(rec,{treeUrl,geometry=null}={})=>metrics(rec)+lost(rec)+linked(rec,{geometry,treeUrl})+know(rec)+pageLinks(rec,treeUrl)+
+  const rest=(rec,{treeUrl,geometry=null}={})=>metrics(rec)+council(rec)+lost(rec)+linked(rec,{geometry,treeUrl})+know(rec)+pageLinks(rec,treeUrl)+
     `<footer class="tp-foot"><code>${esc(rec.number||rec.id)}</code><span>${esc(I().versionLine(rec))}</span></footer>`;
   // FE-17: the panel's header alone (name, numbers, location, actions), painted as soon as a tree is tapped; the map
   // renders the whole panel after it has yielded to the browser.
   function header(rec,{treeUrl,saved=false,savedCount=0,kyteBase='./kyte',note=null}={}){
     return open(rec)+identity(rec,{treeUrl,note})+actions(rec,{treeUrl,saved,savedCount,kyteBase})+'</article>';
   }
-  const api={render,header,ids,maxBadge,metrics,KEYS};
+  const api={render,header,ids,maxBadge,metrics,council,KEYS};
   root.ALTOTreePanel=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis==='undefined'?window:globalThis);

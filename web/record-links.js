@@ -37,8 +37,12 @@
       text:()=>'Crown drawn from the LiDAR returns at this record\'s position; awaiting confirmation',note:null}
   };
   const STATUS_CLASS={linked_high:'linked',linked_medium:'probable',linked_new_crown:'drawn_from_record'};
-  const SOURCE_LABEL={tree_register_points:'The Council tree register',notable_trees_overlay:'The Notable Trees overlay',
-    ruru_obskauri_tiaki_public:'The kauri survey (Ruru)',osm_natural_tree:'OpenStreetMap'};
+  const SOURCE_LABEL={tree_register_points:'The Council tree register (June 2026)',council_tree_register_geomaps:'The Council tree register (October 2026)',
+    notable_trees_overlay:'The Notable Trees overlay',ruru_obskauri_tiaki_public:'The kauri survey (Ruru)',osm_natural_tree:'OpenStreetMap'};
+  // Release 6.4: the layer holds both copies of the register, June and October 2026 (plan 6.4); earlier releases, June's.
+  const COPIES_64='June and October 2026';
+  function copies(metadata){const m=/v(\d+(?:\.\d+)?)\s*$/.exec(String(metadata?.release?.data_release||metadata?.release?.dataset_version||''));return m&&Number(m[1])>=6.4-1e-9?COPIES_64:null;}
+  const legendNote=metadata=>copies(metadata)?`Where the Council tree register (${COPIES_64}) or another source recorded the tree, each joined to its crown by a line.`:null;
 
   // The link a tree carries, from its full record when loaded and otherwise from its map tile.
   function link(props,record){
@@ -93,7 +97,14 @@
   function shipped(metadata){
     return !!metadata&&((metadata.artifacts||[]).some(a=>a?.path===FILE)||metadata.derived_products?.council_positions===FILE);
   }
-  function release(metadata){if(opts&&shipped(metadata))opts.toggle.hidden=false;}
+  function release(metadata){
+    if(!opts||!shipped(metadata))return;
+    opts.toggle.hidden=false;
+    // Release 6.4: the switch and its note say which copies of the register the layer holds.
+    const c=copies(metadata);if(!c)return;
+    const small=opts.toggle.querySelector?.('small');if(small)small.textContent=`Where the source recorded the tree (Council register, ${c}), linked to its crown`;
+    if(opts.note){const last=opts.note.lastChild;if(last&&last.nodeType===3)last.textContent=`Recorded position (Council register, ${c}), linked to its crown.`;}
+  }
   // opts: map, url (pmtiles:// source url), before (layer id the overlay sits under), yieldTo
   // (layers that keep a click), open(properties), toggle, note.
   function init(o){
@@ -131,7 +142,7 @@
     for(const id of LAYER_IDS)if(map.getLayer(id))map.setLayoutProperty(id,'visibility',on?'visible':'none');
     if(!on&&popup)popup.remove();
   }
-  const api={SEEDED,NOTE,FILE,LAYER_IDS,CLASS,STATUS_CLASS,link,render,mount,tip,layers,shipped,release,init,apply};
+  const api={SEEDED,NOTE,FILE,LAYER_IDS,CLASS,STATUS_CLASS,SOURCE_LABEL,COPIES_64,copies,legendNote,link,render,mount,tip,layers,shipped,release,init,apply};
   root.ALTORecordLinks=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis==='undefined'?window:globalThis);

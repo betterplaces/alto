@@ -8,7 +8,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const web=path.join(__dirname,'..','..','web')+'/';
-const PAGES={'v5-methods.html':'5','v51-methods.html':'5.1','v52-methods.html':'5.2','v6-methods.html':'6','v61-methods.html':'6.1','v62-methods.html':'6.2','v63-methods.html':'6.3'};
+const PAGES={'v5-methods.html':'5','v51-methods.html':'5.1','v52-methods.html':'5.2','v6-methods.html':'6','v61-methods.html':'6.1','v62-methods.html':'6.2','v63-methods.html':'6.3','v64-methods.html':'6.4'};
 const read=f=>fs.readFileSync(web+f,'utf8');
 for(const [f,rel] of Object.entries(PAGES)){
   const html=read(f);
@@ -93,6 +93,66 @@ assert.ok(!/\b(\w+), not (a|an|the)?\s*\w+/i.test(v62.replace(/<[^>]+>/g,' ')),'
   assert.ok(!/<figure/.test(v63)&&!/#[0-9a-f]{6}\b/i.test(v63.replace(/<head>[\s\S]*?<\/head>/,'')),'v6.3: tables only, no colour literals');
   assert.ok(!/\b(\w+), not (a|an|the)?\s*\w+/i.test(txt),'v6.3: no "X, not Y" phrasing');
   assert.ok(/METHODS_PAGES = \([^)]*'v63-methods\.html'[^)]*\)/.test(fs.readFileSync(path.join(__dirname,'build_web_beta.py'),'utf8')),'public build: release 6.3 page stamped');
+}
+// Release 6.4 (tool 0.2.18): the Council's tree register (October 2026), written ahead of its data. Its sections follow plan
+// 6.8 and P9's methods block; every measured number is a placeholder named by its fact (fill_v64_methods.py fills it from
+// the release's own outputs), and the release's lists are placed whole, so every number of the release text is on the page.
+{
+  const HELD=/<!--fill-held\n[\s\S]*?\n-->\n?/g,v64=read('v64-methods.html'),shown=v64.replace(HELD,''),txt=shown.replace(/<head>[\s\S]*?<\/head>/,'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ');
+  for(const id of ['what-changed','register','pairing','linking','records','counting','council-status','species','retrain','numbers','unchanged','deferred','limits','credits','sources'])
+    assert.ok(shown.includes(`<section id="${id}"`)&&shown.includes(`<li><a href="#${id}">`),`v6.4: section ${id} in the contents`);
+  // Tim, 1 Nov 2026: planting dates from aerial photographs are held for release 6.5, section and contents line together (planting_held).
+  assert.ok(!/planting-dates|Planted about|arriving after 2000|young-tree|planting dates read/i.test(shown),'v6.4: no planting date of ALTO\'s shown or claimed while held');
+  assert.ok(/<!--fill-held\n<section data-unless="planting_held" data-pending id="planting-dates">/.test(v64),'v6.4: the section stays in the source, held');
+  assert.ok(/The headline protected count falls from <span[^>]*>3,570<\/span> to <span[^>]*>3,510<\/span> because <span[^>]*>60<\/span> June register records between crowns are no longer in the total; all <span[^>]*>3,570<\/span> markers stay on the map\./.test(shown),'v6.4: the sentence on the headline protected count');
+  assert.ok(v64.includes('<code>metro-2026.10.19-pointcloud-v6.4</code>')&&v64.includes('<dd><a href="./v63-methods.html">6.3 · 17 Oct 2026</a>'),'v6.4: dataset ID and previous release');
+  assert.ok(/<dt>Next release<\/dt><dd><a href="\.\/v64-methods\.html">6\.4 · 19 Oct 2026<\/a>/.test(read('v63-methods.html')),'6.3 names release 6.4 as its next release');
+  // The plan's wording, word for word where it gives one (5.2, 5.4, 2.3, 3.5, scope 13).
+  for(const w of ['Tree Register: Auckland Council GeoMaps (Park Asset (Public View)), retrieved 18 October 2026. Information sourced from Auckland Council and subject to copyright. Used with the Council’s permission.',
+    'Council register information is indicative (GeoMaps terms). Owner and status labels are the Council’s own. The Council has not reviewed or endorsed ALTO’s estimates.',
+    'Auckland Council tree register fields remain © Auckland Council under the Council’s terms; ALTO’s own licences do not cover them.',
+    '“Auckland Council tree register (GeoMaps), retrieved 18 Oct 2026. Information sourced from Auckland Council and subject to copyright.”',
+    '“Auckland Council’s tree register (October 2026) lists this tree as Removed. Council record updated 4 Mar 2025. The Council record is 0.4 m from this one.”',
+    'crowns labelled from the species recorded in the Council’s register','labelled by a machine-learning image-interpretation model (one pass)',
+    'A retrain on the Council register’s species did not meet its pre-registered test; release 6.4 keeps the release 6 growth-form model.',
+    '“Council record updated”','“Recorded in June 2026 as …”','“NZ Tree Register records it as …”',
+    '1.4 m above the ground (on a slope, from mid-slope)','Every release 6.3 tree number (4,200,336) continues on the same tree'])
+    assert.ok(txt.includes(w.replace(/&nbsp;/g,' ')),`v6.4: "${w.slice(0,70)}"`);
+  // Plan 5.4 and the glossary: no banned words, no protection claim on a Council record, no "inspection", no "X, not Y".
+  assert.ok(!/\bAI\b|artificial intelligence|by hand|by eye|human-labelled|champion/i.test(txt),'v6.4: public wording');
+  assert.ok(!/\binspection\b/.test(txt.replace('which is never an inspection',''))&&txt.includes('which is never an inspection'),'v6.4: a Council update is never called an inspection');
+  assert.ok(!/\b(\w+), not (a|an|the)?\s*\w+/i.test(txt),'v6.4: no "X, not Y" phrasing');
+  assert.ok(!/<figure/.test(v64)&&!/#[0-9a-f]{6}\b/i.test(v64.replace(/<head>[\s\S]*?<\/head>/,'')),'v6.4: tables only, no colour literals');
+  // Placeholders: each names a fact P9 gathers (release_tools/v64_licences.py gather_facts) or one the fill derives, a text
+  // block of the release metadata, the retrain's outcome or one of its items A1-A6.
+  const FACTS=new Set(['register_records','live','removed','stump','dead','planting_site','held','planted_shown','pairs','june_unpaired','june_status_pairs','june_records',
+    'within_1m','within_5m','june_removed','june_stump','june_dead','link_linked_high','link_linked_medium','link_needs_review','link_tree_no_crown','link_no_tree_found',
+    'link_outside_coverage','link_position_unusable','link_held','link_paired_june','sim_high','sim_high_medium','audit_precision','audit_decided','published_records',
+    'counted','which_crown','council_removed','minted','numbers_retired','numbers_merged','numbers_split','species_crowns','nztr_trees','genus_conflicts',
+    'june_status_no_crown','june_status_on_crown','species_crowns_v63','retrain_promoted','retrain_method_id','planted_trees','published_existing',
+    'protected_markers','protected_total','protected_left_out']);
+  const facts=[...v64.matchAll(/data-fact="([^"]+)" data-format="(n|pct|code|raw)"/g)];
+  assert.ok(facts.length>=40,'v6.4: its numbers are named placeholders');
+  for(const [,k] of facts)assert.ok(FACTS.has(k),`v6.4: fact ${k} is one the release gathers`);
+  assert.deepEqual([...v64.matchAll(/data-texts="([^"]+)"/g)].map(m=>m[1]),['v64_changes','v64_unchanged','v64_deferred','v64_limits'],'v6.4: the release text blocks, each once');
+  assert.deepEqual([...v64.matchAll(/data-acceptance="([^"]+)"/g)].map(m=>m[1]),['A1','A2','A3','A4','A5','A6'],'v6.4: the retrain\'s items');
+  assert.deepEqual([...v64.matchAll(/data-(when|unless)="([^"]+)"/g)].map(m=>m[1]+' '+m[2]),['unless planting_held','when retrain_promoted','unless retrain_promoted','unless planting_held','unless planting_held'],'v6.4: the two outcomes, and the planting dates held');
+  // The planting method and a promoted retrain's results come from the release's own outputs (P8's planting index; P6's
+  // decision): no lag, test figure or result is typed on the page.
+  assert.deepEqual([...v64.matchAll(/data-text="([^"]+)"/g)].map(m=>m[1]),['planting_method'],'v6.4: the planting method, from P8\'s index');
+  assert.deepEqual([...v64.matchAll(/data-decision="([^"]+)"/g)].map(m=>m[1]),['method_id','benefit_change','s1','s2'],'v6.4: a promoted retrain\'s results, from P6\'s decision');
+  const typed=v64.replace(/<span data-text="planting_method"[^>]*>[\s\S]*?<\/span>/,' ').replace(/<ul data-texts="[^"]+"[^>]*>[\s\S]*?<\/ul>/g,' ');
+  assert.ok(!/less 4 years|88\.5%|3\.6 years/.test(typed),'v6.4: no planting figure typed on the page');
+  assert.ok(txt.includes('carries no “implausible” height flag and no record-and-crown check flag from rules r1 or r2 (rule r3 reads the model’s calls, so it is left out)'),'v6.4: label purity as plan 3.2 states it');
+  const pend=(v64.replace(/<!--fill-held\n[\s\S]*?\n-->\n?/g,'').match(/\sdata-pending[\s>=]/g)||[]).length,build=fs.readFileSync(path.join(__dirname,'build_web_beta.py'),'utf8');
+  assert.ok(/METHODS_PAGES = \([^)]*'v64-methods\.html'[^)]*\)/.test(build)&&/^SKIP = \{[^}]*'v64-methods\.html'/m.test(build),'build: release 6.4 page stamped in a public build, read from the site root in a beta one');
+  assert.ok(build.includes("html = HELD_PARAGRAPH.sub('', p.read_text())")&&build.includes("left = len(PENDING_PLACEHOLDER.findall(html))")&&build.includes("if left and not a.allow_pending_methods:"),
+    'public build: refuses a page with numbers to fill, and publishes no held paragraph');
+  // Until the release's outputs are final the fill reports exactly the placeholders still pending (test_fill_v64_methods.py
+  // fills a copy from synthetic outputs).
+  const chk=require('node:child_process').spawnSync('python3',['-I',path.join(__dirname,'fill_v64_methods.py'),'--check'],{encoding:'utf8'});
+  assert.equal(chk.status,pend?1:0,'fill --check: exit 1 while a placeholder is pending');
+  if(pend)assert.equal(JSON.parse(chk.stdout).pending.length,pend,'fill --check lists every pending placeholder');
 }
 // The public build ships every restyled methods page, releases 6, 6.1 and 6.2 included; the beta build leaves them
 // to the live site.

@@ -12,6 +12,10 @@
  *  - Stats NZ: "Stats NZ – Tatauranga Aotearoa".
  *  - Auckland Council: the tree register with its retrieval date; the kauri survey records credited to the team the
  *    Council names, with the Council's caveat.
+ *  - Auckland Council's tree register as published on GeoMaps (Park Asset (Public View)), retrieved 18 Oct 2026 (release
+ *    6.4 on): the Council's own words, "Information sourced from Auckland Council and subject to copyright.", and
+ *    "Used with the Council's permission." (docs/v64_plan.md 5.2). Its terms: the Council's website terms and the GeoMaps
+ *    terms (copyright; indicative only).
  *
  * Strings are HTML (MapLibre's attribution control and captions); text() gives the same words without markup.
  * The aerial basemap is Esri World Imagery unless basemap-config.js switches it to LINZ Basemaps for this build's
@@ -40,7 +44,10 @@
     nzTreeRegister:'https://www.treeregister.nz/',
     nzTreeRegisterRecord:'https://www.treeregister.nz/tree/view/',
     plantnet:'https://my.plantnet.org/',
-    itree:'https://database.itreetools.org/'
+    itree:'https://database.itreetools.org/',
+    councilTerms:'https://www.aucklandcouncil.govt.nz/en/terms-and-conditions.html',
+    geomapsTerms:'https://geomapspublic.aucklandcouncil.govt.nz/viewer/disclaimer/disclaimer.html',
+    geomapsLayer:'https://mapspublic.aucklandcouncil.govt.nz/arcgis/rest/services/LiveMaps/ParkAssetPublic/MapServer/143'
   };
   const OSM=`© ${ext(URLS.osm,'OpenStreetMap contributors')}`;
   const POWERED_BY_ESRI=`Powered by ${ext(URLS.esri,'Esri')}`;
@@ -53,6 +60,13 @@
   const DOC='Crown Copyright: Department of Conservation Te Papa Atawhai 2026';
   const STATS_NZ='Stats NZ – Tatauranga Aotearoa, CC BY 4.0';
   const REGISTER='Auckland Council tree register (incl. Auckland Transport), retrieved June 2026';
+  // The October 2026 copy (release 6.4): the line under each of its records on a tree page, and the credit row and its note
+  // on Sources and credits (docs/v64_plan.md 5.2, word for word; release_tools/v64_licences.py holds the same texts).
+  const COUNCIL_ATTRIBUTION='Information sourced from Auckland Council and subject to copyright.';
+  const COUNCIL_PERMISSION='Used with the Council’s permission.';
+  const REGISTER_OCTOBER=`Auckland Council tree register (GeoMaps), retrieved 18 Oct 2026. ${COUNCIL_ATTRIBUTION}`;
+  const REGISTER_OCTOBER_ROW=`Tree Register: Auckland Council GeoMaps (Park Asset (Public View)), retrieved 18 October 2026. ${COUNCIL_ATTRIBUTION} ${COUNCIL_PERMISSION}`;
+  const REGISTER_OCTOBER_NOTE='Council register information is indicative (GeoMaps terms). Owner and status labels are the Council’s own. The Council has not reviewed or endorsed ALTO’s estimates.';
   const KAURI_TEAM='Bio Info Team, Environmental Services, Auckland Council';
   const KAURI_CAVEAT='Not a complete record; verify before relying on it.';
   const NZTR='New Zealand Tree Register, New Zealand Notable Trees Trust';
@@ -75,6 +89,16 @@
     attribution:`${POWERED_BY_ESRI} · ${ESRI_IMAGERY_SOURCE}; in Auckland, Auckland Council imagery`
   };
 
+  // The map's data credit for the tiles of a release: `october` when the release uses the register's October 2026 copy.
+  function dataCredit(october){
+    return `Trees: Auckland Council (tree register incl. Auckland Transport, retrieved June 2026${october?' and 18 Oct 2026 (GeoMaps)':''}; notable trees; kauri survey `+
+      `records, Bio Info Team, Environmental Services); ${OSM}, ODbL. Crowns and parcels: ${LINZ}; 2024 LiDAR licensed by `+
+      `${LIDAR_2024_LICENSORS}. ${DOC}.`;
+  }
+  // Release 6.4 is the first to use the October copy: read from the release metadata as credits-page.js reads it.
+  const OCTOBER_FROM=6.4;
+  function releaseNumber(m){const r=m?.release||{},v=/v(\d+(?:\.\d+)?)\s*$/.exec(String(r.data_release||r.dataset_version||''));return v?Number(v[1]):null;}
+  const dataFor=m=>{const n=releaseNumber(m);return dataCredit(n!==null&&n>=OCTOBER_FROM-1e-9);};
   const MAP={
     // Basemaps. The labels drawn over the imagery and the Light map's reference layer carry Esri's text without
     // "Powered by Esri", which the base layer's credit already shows.
@@ -82,10 +106,12 @@
     esriLabels:ESRI_CANVAS_SOURCE,
     esriLight:`${POWERED_BY_ESRI} · ${ESRI_CANVAS_SOURCE}`,
     osm:OSM,
-    // The tree, crown and parcel tiles (one string, so the control shows it once).
-    data:`Trees: Auckland Council (tree register incl. Auckland Transport, retrieved June 2026; notable trees; kauri survey `+
-      `records, Bio Info Team, Environmental Services); ${OSM}, ODbL. Crowns and parcels: ${LINZ}; 2024 LiDAR licensed by `+
-      `${LIDAR_2024_LICENSORS}. ${DOC}.`,
+    // The tree, crown and parcel tiles (one string, so the control shows it once): the June 2026 copy of the register, as
+    // every release to 6.3 uses it. A release that also uses the October 2026 copy (6.4 on) is credited by dataFor(metadata),
+    // which the map applies once the live release is known, so the October copy is named only while a release that uses it
+    // is live (a data rollback to 6.3 drops it again). Its full credit, with "Used with the Council's permission.", is on
+    // Sources and credits and under each of its records.
+    data:dataCredit(false),
     // Overlays ALTO derives from the LiDAR surveys.
     lidar2024:`ALTO, from the Auckland 2024 LiDAR survey (licensed by ${LIDAR_2024_LICENSORS}; ${LINZ})`,
     change:`ALTO, from the Auckland 2013, 2016–18 and 2024 LiDAR surveys (licensed by Auckland Council and Regional Software Holdings Limited; ${LINZ})`,
@@ -106,6 +132,7 @@
   // the dataset's own page (the tree register's public service now needs a token, so it has none).
   const DATASETS={
     tree_register_points:{text:REGISTER,links:[]},
+    council_tree_register_geomaps:{text:REGISTER_OCTOBER,links:[{text:'Council terms',href:URLS.councilTerms},{text:'GeoMaps terms',href:URLS.geomapsTerms}]},
     notable_trees_overlay:{text:'Notable Trees Overlay, Plans and Places, Auckland Council; CC BY 4.0',links:[{text:'Dataset',href:URLS.notable},{text:'Schedule 10',href:URLS.schedule10}]},
     notable_group:{text:'Notable Group of Trees Overlay, Plans and Places, Auckland Council; CC BY 4.0',links:[{text:'Dataset',href:URLS.notableGroups},{text:'Schedule 10',href:URLS.schedule10}]},
     ruru_obskauri_tiaki_public:{text:`Ruru ObsKauri Tiaki (valid and public), ${KAURI_TEAM}. ${KAURI_CAVEAT}`,links:[{text:'Dataset',href:URLS.kauri}]},
@@ -125,7 +152,8 @@
 
   const text=html=>String(html??'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
   const api={CONFIG,CHANNEL,AERIAL_WANTED,URLS,MAP,AERIAL,LINZ_ON,OSM,POWERED_BY_ESRI,ESRI_IMAGERY_SOURCE,ESRI_CANVAS_SOURCE,LINZ,LIDAR_2024_LICENSORS,DOC,STATS_NZ,
-    REGISTER,KAURI_TEAM,KAURI_CAVEAT,NZTR,PLANTNET,LINZ_BASEMAPS,aerialSource,aerialFigure,dataset,registerRecords,text};
+    REGISTER,REGISTER_OCTOBER,REGISTER_OCTOBER_ROW,REGISTER_OCTOBER_NOTE,COUNCIL_ATTRIBUTION,COUNCIL_PERMISSION,KAURI_TEAM,KAURI_CAVEAT,NZTR,PLANTNET,LINZ_BASEMAPS,
+    aerialSource,aerialFigure,dataset,registerRecords,text,dataFor,OCTOBER_FROM};
   root.ALTOCredits=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis==='undefined'?window:globalThis);

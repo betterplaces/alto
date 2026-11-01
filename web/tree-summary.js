@@ -19,7 +19,7 @@
     earlier_detection:['Earlier detection without a current crown','muted'],outside_v5_coverage:['Earlier record outside the 2024 crown survey','muted']};
   const CLASS_KIND={conifer:'conifer',palm_other:'palm',evergreen_broadleaf:'broadleaf',deciduous_broadleaf:'broadleaf'};
   function shapeKind(gfKey,speciesClass,name){
-    if(gfKey){if(/conifer/.test(gfKey))return 'conifer';if(gfKey==='tree_fern')return 'fern';if(/palm/.test(gfKey))return 'palm';return 'broadleaf';}
+    if(gfKey){if(/conifer/.test(gfKey))return 'conifer';if(gfKey==='tree_fern')return 'fern';if(/palm|cabbage/.test(gfKey))return 'palm';return 'broadleaf';}
     if(name&&/palm|nikau|cabbage tree|ti kouka/i.test(name))return 'palm';
     if(name&&/pine|kauri|totara|rimu|kahikatea|cypress|redwood|cedar|fir|matai|miro|araucaria/i.test(name))return 'conifer';
     if(name&&/fern|ponga|mamaku/i.test(name))return 'fern';
@@ -109,7 +109,8 @@
     if(source==='nz_tree_register'&&id){const r=root.ALTOCredits?.registerRecords(id)[0];if(r)return r.href;}
     return null;
   }
-  const DATASET_SHORT={tree_register_points:'Council tree register',notable_trees_overlay:'Notable Trees schedule',osm_natural_tree:'OpenStreetMap',ruru_obskauri_tiaki_public:'Kauri survey (Ruru)',
+  // Release 6.4: the October 2026 copy's records are named by the Council's own number, the SAP ID.
+  const DATASET_SHORT={tree_register_points:'Council tree register',council_tree_register_geomaps:'Council tree register, October 2026 · SAP ID',notable_trees_overlay:'Notable Trees schedule',osm_natural_tree:'OpenStreetMap',ruru_obskauri_tiaki_public:'Kauri survey (Ruru)',
     lidar_pointcloud_v5:'LiDAR detection (v5)',lidar_pointcloud_v4:'LiDAR detection (v4)',lidar_inferred_canopy:'LiDAR canopy-model detection',low_canopy_promoted:'LiDAR low-canopy detection',pointcloud_missed_promoted:'LiDAR detection'};
   // Every record and code that identifies this tree, linked where the source is public.
   function identifiers(record,props,members){
@@ -153,6 +154,28 @@
     });
   }
 
+  // Release 6.4's species decision (tree_species: sp, sp_common, sp_kind, species_source, species_rule, species_record_id,
+  // several_line, sp_v63; release_tools/species_v64.py) when it names the tree's species from another record than the one
+  // read, and the species changed in release 6.4: {common, latin, several, source, note}; else null (the record's own name).
+  const LATIN_KINDS=['species','hybrid','genus'];
+  const SOURCE_OF={nz_tree_register:'nz_tree_register',kauri_survey:'ruru_obskauri_tiaki_public',openstreetmap:'osm_natural_tree'};
+  function speciesFromOther(ts,treeId){
+    if(!ts||typeof ts!=='object')return null;
+    const sp=named(ts.sp),v63=typeof ts.sp_v63==='string'&&ts.sp_v63.trim()?ts.sp_v63.trim():null,rid=typeof ts.species_record_id==='string'?ts.species_record_id:null;
+    if((sp||null)===v63||ts.species_source==='v63_kept'||(rid&&rid===treeId))return null;
+    const several=!sp&&typeof ts.several_line==='string'&&ts.several_line.includes(': ')?ts.several_line.slice(ts.several_line.indexOf(': ')+2).trim():null;
+    if(!sp&&!several)return null;
+    // The register copy: the record that gives the species, else the rule when a release publishes it; a genus several
+    // records share names no one record, and then the register is named without its copy.
+    const rule=String(ts.species_rule||''),council=ts.species_source==='council_register';
+    const slug=council?(rid?(/^akl_tree_crg_/.test(rid)?'council_tree_register_geomaps':'tree_register_points'):/^june/.test(rule)?'tree_register_points':/^october/.test(rule)?'council_tree_register_geomaps':null)
+      :SOURCE_OF[ts.species_source]||null;
+    const by=ts.species_source==='ledger_species_correction'?'Species from a reviewed correction':slug?`Recorded by ${S()?S().dataset(slug).name:slug}`:
+      council?'Recorded by Auckland Council tree register':'Recorded by its source';
+    return {common:sp?named(ts.sp_common):null,latin:sp&&LATIN_KINDS.includes(ts.sp_kind)?sp:null,several,source:ts.species_source||null,note:by,
+      ...(sp&&!LATIN_KINDS.includes(ts.sp_kind)&&!named(ts.sp_common)?{common:sp}:{})};
+  }
+
   function from(props={},record=null){
     const d=record?.datasets||{},rec=d.record||{},crown=d.crown||{},assets=d.assets||{},svc=d.services||{},id=d.identity||{},traj=d.trajectory||null,pc=d.pointcloud||{};
     const p={...props};
@@ -169,25 +192,36 @@
     // species ("Oak, Coral tree") is not a name: the title falls back to "Scheduled notable tree" or the growth form, and
     // the string is shown as "Recorded as: …".
     const N=root.ALTOSpeciesNames;
-    const common=named(pick(rec.species_common,p.species_common)),latinRaw=named(pick(rec.species_latin,p.species_latin));
+    // Release 6.4: the tree's species comes from the first source that names one (docs/v64_plan.md 2.5), which may be another
+    // record than the one that stands for the tree (an October record whose genus the June record does not share; the NZ
+    // Tree Register). Where tree_species says the species changed in release 6.4 and another record gives it, the name is
+    // that species, recorded by its source; where no single species is named, the names recorded are listed.
+    const other=speciesFromOther(d.tree_species||null,tree_id);
+    const common=other?other.common:named(pick(rec.species_common,p.species_common)),latinRaw=other?other.latin:named(pick(rec.species_latin,p.species_latin));
     // Release 6.3: the map feature's species key (sp) is the accepted binomial. Where it renames the species (11 misspelled
     // or outdated names: Platanus x acerifolia is Platanus × hispanica, Racosperma sp. is Acacia sp.) the page shows the
     // accepted name and keeps the name as supplied; a key that only drops a cultivar or names a common name changes nothing.
-    const spKey=root.ALTOFields?.speciesKey(p)||null,N0=root.ALTOSpeciesNames;
+    const spKey=other?null:root.ALTOFields?.speciesKey(p)||null,N0=root.ALTOSpeciesNames;
     const accepted=spKey&&latinRaw&&N0&&/^(×\s?)?[A-Z][a-z-]+ ((×\s)?[a-z][a-z-]+|sp\.)$/.test(spKey)&&N0.binomial(spKey)!==N0.binomial(latinRaw)?spKey:null;
     const latin=accepted||latinRaw;
     const gfKey=G()?G().key(p,record):null,gfWording=gfKey&&G()?G().wording(gfKey):null;
     const isProtectedEarly=flag(pick(d.notable_link_review?.protected_from_verified_or_group_evidence,rec.is_protected_notable,p.is_protected_notable));
     const parsed=common&&N?N.parse(common,{latin}):{display:common,codes:null,multi:false};
     let name;
-    if(common&&parsed.multi){
+    const recordedBy=other?other.note:`Recorded by ${S()?S().dataset(source_primary).name:'its source'}`;
+    if(other&&other.several&&!common&&!latin){
+      const gfShown=!!gfKey&&gfKey!=='not_determined';
+      name={title:isProtectedEarly?'Scheduled notable tree':gfShown?gfWording:detection?'Tree detected from LiDAR':'Tree',latin:null,kind:'recorded',multi:true,recordedAs:other.several,
+        titleEstimate:!isProtectedEarly&&gfShown,note:recordedBy,speciesSource:other.source};
+    }
+    else if(common&&parsed.multi){
       const gfShown=!!gfKey&&gfKey!=='not_determined';
       name={title:isProtectedEarly?'Scheduled notable tree':gfShown?gfWording:detection?'Tree detected from LiDAR':'Tree',latin:null,kind:'recorded',multi:true,recordedAs:common,
-        titleEstimate:!isProtectedEarly&&gfShown,note:`Recorded by ${S()?S().dataset(source_primary).name:'its source'}`};
+        titleEstimate:!isProtectedEarly&&gfShown,note:recordedBy,...(other?{speciesSource:other.source}:{})};
     }
     else if(common||latin){const title=(common&&(parsed.display||common))||latin;
       name={title,latin:common&&latin&&(N?N.fold(latin)!==N.fold(title):latin!==common)?latin:null,kind:'recorded',multi:false,
-      codes:parsed.codes||null,asSupplied:common||null,latinAsSupplied:accepted?latinRaw:null,note:`Recorded by ${S()?S().dataset(source_primary).name:'its source'}`};}
+      codes:parsed.codes||null,asSupplied:common||null,latinAsSupplied:accepted?latinRaw:null,note:recordedBy,...(other?{speciesSource:other.source}:{})};}
     else if(gfKey&&gfKey!=='not_determined')name={title:gfWording,latin:null,kind:'model',note:G().NOTE};
     else name={title:detection?'Tree detected from LiDAR':'Tree',latin:null,kind:'none',note:gfKey==='not_determined'?'Growth form not yet determined; no species recorded.':'No species is recorded for this tree.'};
     const growth=gfKey?{key:gfKey,wording:gfWording,shown:gfKey!=='not_determined',data:d.growth_form||null}:null;
@@ -290,7 +324,7 @@
       position:lon!==null&&lat!==null?{lon,lat}:null,crownSource:pick(crown.crown_source,p.crown_source),
       ground:d.ground||null,snapshot:record?.snapshot||null};
   }
-  const api={from,named,TIER,schedule,sourceHref,identifiers,surveys,lifeStage,replacement,IRR,BANDS,band,NOT_CLASSED,CLASS_MAX_HEIGHT_M,HEIGHT_CLASS,heightClass,bandText,scaleText,sharePct};
+  const api={from,named,speciesFromOther,TIER,schedule,sourceHref,identifiers,surveys,lifeStage,replacement,IRR,BANDS,band,NOT_CLASSED,CLASS_MAX_HEIGHT_M,HEIGHT_CLASS,heightClass,bandText,scaleText,sharePct};
   root.ALTOTreeSummary=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis==='undefined'?window:globalThis);

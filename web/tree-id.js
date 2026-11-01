@@ -27,7 +27,12 @@
   const NUMBER=/^T[0-9A-HJKMNP-TV-Z]{7}$/;
   const CROWN_V5=/^pc_[A-Z]{2}\d{2}_\d{4}_\d{4}:\d+\.\d+:\d+\.\d+$/;   // v5 and v5.2 record-seeded crown keys
   const CROWN_V4=/^\d{7}_\d{8}$/;                                     // v4 crown keys (2 x NZTM crown top)
-  const FAMILY=/^(akl_tree_)?(trp|not|kau|osm|lid|pc4|pc5|lcp|pcm)_[A-Za-z0-9_]+$/i;
+  const FAMILY=/^(akl_tree_)?(trp|not|kau|osm|lid|pc4|pc5|lcp|pcm|crg)_[A-Za-z0-9_]+$/i;
+  // Release 6.4: Auckland Council's tree register as retrieved 18 Oct 2026 (GeoMaps). Its records are akl_tree_crg_<SAP ID>
+  // (10 digits, the Council's own asset number) or, without a SAP ID, akl_tree_crg_x<10 hex>. A SAP ID typed alone
+  // ("1000123456") or after "SAP" or "SAP ID" ("SAP 1000123456", "SAP ID: 1000123456") reads as that record, which the
+  // alias table resolves to its tree. KYTE's resolver (app/treeid.js, api/lib/numbers.php) needs the same rule.
+  const SAP=/^(?:SAP(?:\s*ID)?\s*[:#]?\s*)?(\d{10})$/i;
   const PUBLIC_ORIGIN='https://alto.org.nz';
 
   // ---- typed and copied text
@@ -88,16 +93,21 @@
   // "akl_tree_trp_ACCT0050811", "trp_ACCT0050811" and " AKL_TREE_TRP_ACCT0050811. " all mean one record (the prefix
   // and the source family are lower case in every record ID); a number is returned in its canonical form; crown keys
   // pass through as published.
-  const FAMILY_HEAD=/^akl_tree_(trp|not|kau|osm|lid|pc4|pc5|lcp|pcm)_/i;
+  const FAMILY_HEAD=/^akl_tree_(trp|not|kau|osm|lid|pc4|pc5|lcp|pcm|crg)_/i;
+  // A SAP ID (10 digits, alone or after "SAP" or "SAP ID") as its record ID, else null.
+  const sapRecord=raw=>{const m=SAP.exec(tidy(raw).replace(/\s+/g,' '));return m?`${PREFIX}crg_${m[1]}`:null;};
   function normalise(raw){
     let s=tidy(raw);
     const p=parseNumber(s);
     if(p.number)return p.number;
     if(isNumberShaped(s))return null;   // shaped like a number but not one: never guess a record ID from it
     if(CROWN_V5.test(s)||CROWN_V4.test(s))return s;
+    const sap=sapRecord(s);
+    if(sap)return sap;
     s=s.replace(/^akl_tree_/i,PREFIX);
     if(!s||!VALID.test(s))return null;
-    return (s.startsWith(PREFIX)?s:PREFIX+s).replace(FAMILY_HEAD,(m,f)=>`${PREFIX}${f.toLowerCase()}_`);
+    // The Council's records without a SAP ID: crg_x and ten lower-case hex digits, however typed.
+    return (s.startsWith(PREFIX)?s:PREFIX+s).replace(FAMILY_HEAD,(m,f)=>`${PREFIX}${f.toLowerCase()}_`).replace(/^(akl_tree_crg_)x([0-9a-f]{10})$/i,(m,h,x)=>`${h}x${x.toLowerCase()}`);
   }
   const kindOf=key=>!key?null:NUMBER.test(key)?'number':CROWN_V5.test(key)?'crown_key':CROWN_V4.test(key)?'crown_key_v4':key.startsWith(PREFIX)?'record':'other';
   const short=id=>String(id||'').replace(/^akl_tree_/,'');
@@ -206,7 +216,7 @@
 
   // ---- words for a resolved input: the tree page and the map say the same thing
   // Releases are named in words, as on the methods pages ("release 4"), never "v4".
-  const LABELS={number:'Tree number',record:'Record ID',crown_key:'Crown key',crown_key_v4:'Release 4 crown key'};
+  const LABELS={number:'Tree number',record:'Record ID',crown_key:'Crown key',crown_key_v4:'Release 4 crown key',sap:'SAP ID'};
   const label=kind=>LABELS[kind]||'ID';
   const SHORT={deleted_pointcloud_false_positive:'no tree at this LiDAR detection',v4_not_continued:'no current crown continues this release 4 crown',
     seeded_crown_retired:'crown drawn from a record that a reviewer moved'};
@@ -229,20 +239,24 @@
       return {kind:'mistyped',key:fix,label:MESSAGES.mistyped(fix),meta:'Tree number'};
     }
     if(!looksLikeId(t))return null;
-    const key=normalise(t)||t;
+    const key=normalise(t)||t,sap=sapRecord(t);
+    // A SAP ID is the Council's record number: offered as that record, which the alias table resolves to its tree.
+    if(sap)return {kind:'id',key,label:`Open the Council record SAP ID ${sap.slice(-10)}`,meta:label('sap')};
     return {kind:'id',key,label:`Open tree ${key}`,meta:label(kindOf(key))};
   }
   // -> {status, heading (a page about the input: its status and the reason), note (one line beside the tree it opens)}
   function describe(r){
     if(!r)return null;
-    const what=`${label(r.kind)} ${r.key||String(r.input??'').trim()}`,n=r.successors?.length||0,short=shortReason(r.reason,n);
+    const sap=r.kind==='record'?sapRecord(r.input):null;
+    const what=sap?`SAP ID ${sap.slice(-10)}`:`${label(r.kind)} ${r.key||String(r.input??'').trim()}`,n=r.successors?.length||0,short=shortReason(r.reason,n);
     switch(r.status){
       case 'current':return {status:'current',heading:null,note:r.resolved_by==='alias_table'&&r.kind!=='number'&&r.number?`${what} is tree ${r.number}.`:null};
       case 'merged':return {status:'merged',heading:`Merged: ${short||'joined to another tree'}`,note:`${what} was merged into tree ${r.number}${short?` (${short})`:''}.`};
       case 'split':return {status:'split',heading:`Split: ${short||`divided between ${n} trees`}`,note:`${what} was split between ${n} trees; the largest part is tree ${r.successors[0]}.`};
       case 'retired':return {status:'retired',heading:`Retired: ${short||'no tree carries this ID'}`,
         note:r.successor?`${what} is retired (${short||'replaced'}); its successor is tree ${r.successor}.`:`${what} is retired: ${short||'no tree carries it now'}.`};
-      case 'unknown':return {status:'unknown',heading:r.resolved_by==='none'?`${label(r.kind)} not in this release`:r.kind==='number'?'No tree has this number':'Unknown record ID',note:r.note};
+      case 'unknown':return {status:'unknown',heading:r.resolved_by==='none'?`${sap?'SAP ID':label(r.kind)} not in this release`:r.kind==='number'?'No tree has this number':sap?'No tree has this SAP ID':'Unknown record ID',
+        note:sap&&r.resolved_by==='alias_table'?`${what} is not on any tree in this release (Auckland Council’s October 2026 register is in ALTO from release 6.4).`:r.note};
       case 'unavailable':return {status:'unavailable',heading:'Not loaded',note:r.note};
       default:return {status:'invalid',heading:isNumberShaped(r.input)?MESSAGES.invalid:'Not a tree number or record ID',note:r.note};
     }
@@ -271,9 +285,9 @@
     if(m)return decodeURIComponent(m[1]);
     return u.searchParams.get('id')||u.searchParams.get('tree');
   }
-  const looksLikeId=s=>{const t=tidy(s);return FAMILY.test(t)||isNumber(t)||CROWN_V5.test(t)||CROWN_V4.test(t);};
+  const looksLikeId=s=>{const t=tidy(s);return FAMILY.test(t)||isNumber(t)||CROWN_V5.test(t)||CROWN_V4.test(t)||!!sapRecord(t);};
   const api={unavailable,fileOf,PREFIX,ALPHABET,tidy,compact,normalise,short,parseNumber,isNumber,isNumberShaped,typedAsNumber,nearNumbers,suggestNumber,checkChar,validNumber,kindOf,resolve,url,permalink,fromLocation,
-    looksLikeId,aliasTable,bucketPath,label,shortReason,describe,searchEntry,MESSAGES};
+    looksLikeId,sapRecord,aliasTable,bucketPath,label,shortReason,describe,searchEntry,MESSAGES};
   root.ALTOTreeId=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis==='undefined'?window:globalThis);

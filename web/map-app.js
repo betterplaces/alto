@@ -49,7 +49,11 @@
     // The tree, crown and parcel tiles carry tree records, LiDAR crowns and land data: one credit (credits.js) on
     // all three sources, so the attribution control shows it once. It names the sources and licensors the
     // providers ask for; Sources and credits (credits.html) lists every dataset with its licence and link.
+    // The credit follows the live release once its metadata is read (credits.js dataFor; applyDataCredit below): release 6.4
+    // adds the register's October 2026 copy, so the map names that copy only while a release that uses it is live.
     const DATA_CREDIT = ALTOCredits.MAP.data;
+    let dataCredit = DATA_CREDIT;
+    const DATA_CREDIT_SOURCES = ["akl-points", "akl-crowns", "akl-properties"];
     const DETECTION_SOURCES = ["lidar_inferred_canopy", "lidar_pointcloud_v4", "lidar_pointcloud_v5", "low_canopy_promoted", "pointcloud_missed_promoted"];
     const UNCERTAIN_TIERS = ["location_unverified", "earlier_detection","possible", "unverified", "possible_duplicate"];
     function isDetection(props) { return DETECTION_SOURCES.includes(props.source_primary); }
@@ -108,7 +112,13 @@
         document.getElementById(b.getAttribute("aria-controls")).hidden = !on;
       }
       if (sheetLayout.matches) setPanelSheet(panelDrawer ? "full" : panelSheet === "full" ? "half" : panelSheet);
-      if (scroll) document.getElementById("panelBody").scrollTop = 0;
+      if (scroll) {
+        const body = document.getElementById("panelBody");
+        body.scrollTop = 0;
+        // Laptop heights (map.css): the whole panel scrolls, so an open drawer starts just under its buttons with the
+        // panel's height to itself; what sits above stays a scroll away.
+        if (panelDrawer && getComputedStyle(explorer).overflowY === "auto") explorer.scrollTop = body.offsetTop - explorer.querySelector(".lp-drawers").offsetHeight;
+      }
       if (panelMapReady) scheduleViewportStats();
     }
     // Earlier code and links name the old tabs; they map onto the drawers.
@@ -338,7 +348,8 @@
     let TILE_VERSION = AUTO_VERSION ? "__auto__" : (window.AKL_TILE_VERSION || "2");
     const dataMetadataUrl = new URL(`${SITE_ROOT}/release-metadata.json`, window.location.href).href;
     // The release metadata: found, or not loaded (and why), never silently absent. The host caches it for a minute.
-    let releaseMetadataError = null;
+    // releaseMetadata is null until it has loaded (the sidebar's first drawing, before then, offers what every release has).
+    let releaseMetadataError = null, releaseMetadata = null;
     const dataMetadataReady = fetch(dataMetadataUrl, { credentials: "same-origin" })
       .then(async r => { if (!r.ok) { releaseMetadataError = `HTTP ${r.status}`; return null; } try { return await r.json(); } catch { releaseMetadataError = "could not be read"; return null; } })
       .catch(() => { releaseMetadataError = "network error"; return null; })
@@ -379,12 +390,10 @@
       return ["any", ["==", ["get", "crown_source"], "record_seeded_v52"], ["==", ["get", "display_style"], "faint"]];
     }
 
-    function pointOpacityExpr() {
-      return ["case",
-        ["in", ["get", "source_primary"], ["literal", DETECTION_SOURCES]], ["match", ["coalesce", ["get", "evidence_tier"], ""],
-          "very_likely", 0.82, "probable", 0.66, "possible", 0.46, "unverified", 0.32, "possible_duplicate", 0.24, "not_assessed", 0.7, 0.7],
-        0.94];
-    }
+    // Fill opacity (sources.js MARKS.markerOpacity): uncertain detections fade by their evidence tier; release 6.4's markers
+    // not counted as a separate tree (nc) are faded in every colour mode, with a dark outline (markerStroke*), so the mark
+    // differs by its edge and weight as well as its opacity.
+    function pointOpacityExpr(mode) { return ALTOSources.MARKS.markerOpacity(mode); }
 
     function protectedExpr() {
       return ["==", ["coalesce", ["to-number", ["get", "is_protected_notable"], 0], 0], 1];
@@ -397,16 +406,14 @@
     // Points on the light basemaps carry a dark hairline, on imagery a white one (design system 1.3).
     const onImagery = (key = activeBasemapKey) => key === "hybrid" || key === "satellite";
     const markStroke = (key = activeBasemapKey) => tok(onImagery(key) ? "--viz-mark-stroke-imagery" : "--viz-mark-stroke");
-    function markerFill(colour) { return ["case", noCrownInventoryExpr(), tok("--neutral-0"), colour]; }
+    // The marks (sources.js MARKS, where tests evaluate them): release 6.4's marker not counted separately (nc) is faded in
+    // the tree's colour with a dark outline; a marker the Council's register lists as removed, a stump or dead (cst) gets a
+    // dashed ring (points-council-status) and is hollow only where no crown is linked (a crown stays a counted tree).
+    function markerFill(colour) { return ALTOSources.MARKS.markerFill(colour, tok); }
     function markerStrokeColour(colour = ALTOSources.colourExpr(), key = activeBasemapKey) {
-      return ["case", protectedExpr(), tok("--color-protected"), noCrownInventoryExpr(), colour, markStroke(key)];
+      return ALTOSources.MARKS.markerStrokeColour(colour, markStroke(key), tok);
     }
-    function markerStrokeWidth() {
-      const isDet = ["in", ["get", "source_primary"], ["literal", DETECTION_SOURCES]];
-      return ["interpolate", ["linear"], ["zoom"],
-        12, ["case", protectedExpr(), 1.4, noCrownInventoryExpr(), 1.3, isDet, 0.3, 0.6],
-        18, ["case", protectedExpr(), 3, noCrownInventoryExpr(), 2.6, isDet, 0.6, 1]];
-    }
+    function markerStrokeWidth() { return ALTOSources.MARKS.markerStrokeWidth(); }
 
     // One crown colour in Source mode; the colour modes recolour crowns like their trees.
     const CROWN_FILL = () => tok("--viz-seq-400"), CROWN_LINE = () => tok("--viz-seq-700");
@@ -469,11 +476,11 @@
         version: 8,
         sources: Object.assign({}, bm.sources, {
           "akl-near-canopy": {type:"vector",url:MAP_SOURCES.archive("near_canopy"),attribution:ALTOCredits.MAP.lidar2024},
-          "akl-points": { type: "vector", url: MAP_SOURCES.archive("trees_map_points"), attribution: DATA_CREDIT },
+          "akl-points": { type: "vector", url: MAP_SOURCES.archive("trees_map_points"), attribution: dataCredit },
           // Species maxima rings, at each tree number's map position from maxima.json (drawn at every zoom).
           "maxima-rings": { type: "geojson", data: { type: "FeatureCollection", features: [] } },
-          "akl-crowns": { type: "vector", url: MAP_SOURCES.archive("tree_crowns_pilot"), attribution: DATA_CREDIT },
-          "akl-properties": { type: "vector", url: MAP_SOURCES.archive("properties"), attribution: DATA_CREDIT },
+          "akl-crowns": { type: "vector", url: MAP_SOURCES.archive("tree_crowns_pilot"), attribution: dataCredit },
+          "akl-properties": { type: "vector", url: MAP_SOURCES.archive("properties"), attribution: dataCredit },
           "akl-low-canopy": { type: "vector", url: MAP_SOURCES.archive("low_canopy_candidates"), attribution: ALTOCredits.MAP.lidar2024 },
           // The change tiles have a file name of their own for v1 (tree_change.pmtiles, the screened file, stays on
           // the host for rollback; it is served as immutable, so a file swapped under its URL could mix old and new byte
@@ -515,6 +522,15 @@
             source: "akl-canopy",
             layout: { visibility: "none" },
             paint: { "line-color": tok("--neutral-0"), "line-opacity": 0.85, "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.6, 13, 2] }
+          },
+          {
+            // A Notable Group of Trees area itself: a faint tint, so it reads as an area at street zoom and a press on open
+            // ground inside it gives its name and item (tool 0.2.18; groupAreaPopup).
+            id: "group-areas-fill",
+            type: "fill",
+            source: "akl-group-areas",
+            layout: { visibility: "none" },
+            paint: { "fill-color": tok("--color-protected"), "fill-opacity": 0.08 }
           },
           {
             // Notable Group of Trees areas (release 6.3): a dashed outline under the trees, in the schedule's colour; the
@@ -725,6 +741,19 @@
               "icon-size": ["interpolate", ["linear"], ["zoom"], 10, 0.35, 14, 0.5, 17, 0.75, 20, 1.15], "icon-allow-overlap": true, "icon-ignore-placement": true },
             paint: {}
           },
+          {
+            // Release 6.4: a dashed ring round each marker the Council's register (October 2026) lists as removed, a stump or
+            // dead (cst), in every colour mode, so the label is a shape. Markers without cst (every earlier release) draw none.
+            id: "points-council-status",
+            type: "symbol",
+            source: "akl-points",
+            "source-layer": "trees",
+            minzoom: 12,
+            filter: ALTOFields.councilStatusExpr(),
+            layout: { "icon-image": mapIcon("dashed-ring", tok("--neutral-700")),
+              "icon-size": ["interpolate", ["linear"], ["zoom"], 12, 0.4, 14, 0.55, 17, 0.8, 20, 1.2], "icon-allow-overlap": true, "icon-ignore-placement": true },
+            paint: {}
+          },
           // Rings on the trees picked in the Area tab (a segment, a column, a species), on the trees counted
           // in the selected property, and on the selected tree: one treatment, an ink ring with a white halo.
           ...ringLayers("points-area", ["interpolate", ["linear"], ["zoom"], 12, 3.5, 18, 10], 2),
@@ -789,7 +818,23 @@
       const image = drawIcon(event.id);
       if (image) map.addImage(event.id, image, { pixelRatio: 2 });
     });
-    map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: ALTOCredits.MAP.page }), "bottom-right");
+    const attributionControl = new maplibregl.AttributionControl({ compact: true, customAttribution: ALTOCredits.MAP.page });
+    map.addControl(attributionControl, "bottom-right");
+    // The tiles' data credit for the live release (credits.js dataFor): set on the sources already in the style, and used by
+    // every style built from now on (a basemap change, an archive added later); then the control redraws its credits.
+    function applyDataCredit(m) {
+      const text = ALTOCredits.dataFor ? ALTOCredits.dataFor(m) : DATA_CREDIT;
+      if (text !== dataCredit) dataCredit = text;
+      let changed = false;
+      for (const id of DATA_CREDIT_SOURCES) {
+        const src = map.getSource(id);
+        if (src && src.attribution !== dataCredit) { src.attribution = dataCredit; changed = true; }
+      }
+      if (changed) attributionControl._updateAttributions?.();
+    }
+    map.on("styledata", () => { if (dataCredit !== DATA_CREDIT) applyDataCredit(releaseMetadata); });
+    // An archive's own header, read when its source loads, may name a credit of its own: the release's credit is set again.
+    map.on("sourcedata", e => { if (e.sourceDataType === "metadata" && dataCredit !== DATA_CREDIT && DATA_CREDIT_SOURCES.includes(e.sourceId)) applyDataCredit(releaseMetadata); });
     // A11Y-03: the canvas names its keys for screen readers.
     map.getCanvas().setAttribute("aria-describedby", "mapKeys");
     // On phones the attribution starts folded to its (i) button (design system 3.2): from the start, not at "load", so
@@ -1098,7 +1143,7 @@
       if (!state.showUnknown) add("filter", "Recorded species only", () => A.setCheck("onlyNamed", false), "filters", "species");
       if (state.minHeight) add("filter", `Height: ${state.minHeight} m or more`, () => { state.minHeight = 0; applyFilters(); }, "filters", null);
       if (state.onlyMaxima) add("filter", `Species maxima: ${state.maximaArea}`, () => A.setCheck("onlyMaxima", false), "filters", "maxima");
-      if (state.statusOnly.has("protected")) add("filter", "Notable Trees schedule only", () => A.reset("status"), "filters", "status");
+      if (state.statusOnly.size) add("filter", `${ALTOSources.STATUS.filter(x => state.statusOnly.has(x.key)).map(x => x.label).join(" or ")} only`, () => A.reset("status"), "filters", "status");
       const sources = ALTOSources.ACTIVE.map(s => [s.key, s.short]);
       if (state.visibleSources.size !== SOURCE_KEYS.length) add("filter", `Sources: ${selectionLabel(sources, state.visibleSources)}`, () => A.reset("sources"), "filters", "sources");
       if (state.visibleQuality.size !== QUALITY_KEYS.length) add("filter", `Link status: ${selectionLabel(ALTOSources.QUALITY.map(q => [q.key, q.label]), state.visibleQuality)}`, () => A.reset("quality"), "filters", "quality");
@@ -1153,7 +1198,7 @@
       groupValue("sourceSelection", shownOf(state.visibleSources.size, SOURCE_KEYS.length), state.visibleSources.size !== SOURCE_KEYS.length);
       groupValue("maximaSelection", state.onlyMaxima ? state.maximaArea : "Off", state.onlyMaxima);
       renderMaximaList();
-      groupValue("statusSelection", state.statusOnly.size ? "Notable Trees schedule" : "Any", state.statusOnly.size);
+      groupValue("statusSelection", state.statusOnly.size ? ALTOSources.STATUS.filter(x => state.statusOnly.has(x.key)).map(x => x.label).join("; ") : "Any", state.statusOnly.size);
       groupValue("qualitySelection", shownOf(state.visibleQuality.size, QUALITY_KEYS.length) + (state.showUncertain ? "" : ", possible hidden"), state.visibleQuality.size !== QUALITY_KEYS.length || !state.showUncertain);
       groupValue("landSelection", shownOf(state.visibleLand.size, LAND_GROUPS.length), state.visibleLand.size !== LAND_GROUPS.length);
       const gfTotal = ALTOGrowthForm.GROUP_KEYS.length;
@@ -1189,6 +1234,7 @@
       if (map.getLayer("crowns-outline")) map.setFilter("crowns-outline", withFilter(["!", faintCrownExpr()]));
       if (map.getLayer("crowns-outline-drawn")) map.setFilter("crowns-outline-drawn", withFilter(faintCrownExpr()));
       if (map.getLayer("points-duplicate")) map.setFilter("points-duplicate", withFilter(["==", ["get", "evidence_tier"], "possible_duplicate"]));
+      if (map.getLayer("points-council-status")) map.setFilter("points-council-status", withFilter(ALTOFields.councilStatusExpr()));
       if (map.getLayer("low-candidates")) {
         map.setLayoutProperty("low-candidates", "visibility", state.showLowCanopy ? "visible" : "none");
       }
@@ -1211,7 +1257,7 @@
       if (map.getLayer("kauri-dieback")) {
         map.setLayoutProperty("kauri-dieback", "visibility", state.showKauri ? "visible" : "none");
       }
-      if (map.getLayer("group-areas-line")) map.setLayoutProperty("group-areas-line", "visibility", state.showGroupAreas ? "visible" : "none");
+      for (const id of ["group-areas-fill", "group-areas-line"]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", state.showGroupAreas ? "visible" : "none");
       for (const id of ["properties-fill", "properties-line"]) {
         if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", state.showProperties ? "visible" : "none");
       }
@@ -1287,7 +1333,7 @@
       if (map.getLayer("points")) {
         map.setPaintProperty("points", "circle-opacity", state.showChange
           ? 0.1
-          : pointOpacityExpr());
+          : pointOpacityExpr(document.getElementById("colourBy")?.value));
         // Rings fade with the markers, so only the change layer's colours read in that mode.
         map.setPaintProperty("points", "circle-stroke-opacity", state.showChange ? 0.15 : 1);
       }
@@ -1343,16 +1389,17 @@
       sections.push({ id: mode, title: `Colour: ${L.title.toLowerCase()}`, estimate: L.estimate, inferred: L.inferred, note: L.note,
         rows: [...PAL.rows(mode).map(r => ({ ...r, count: mode === "change" || (state.onlyMaxima && maxima) ? null : counts.get(r.key) || 0 })),
           ...(mode === "change" ? [{ key: "extent", label: "Extent of the 2013 and 2016 surveys", colour: tok("--neutral-700"), mark: "dashed-line", count: null }] : [])] });
-      // Marks that mean the same in every mode (none with "Canopy change since 2013", which fades the markers).
-      const marks = PAL.marksFor(mode);
+      // Marks that mean the same in every mode (none with "Canopy change since 2013", which fades the markers); a mark a later
+      // release brings (release 6.4: Council status, not counted) only while that release is live.
+      const marks = PAL.marksFor(mode).filter(r => !r.fromRelease || ALTOFields.atLeast(releaseMetadata, r.fromRelease));
       if (marks.length) sections.push({ id: "marks", title: "Marks", rows: marks });
       for (const [flag, key] of LEGEND_LAYERS) if (state[flag]) {
         const L2 = PAL.legend(key);
-        sections.push({ id: key, title: L2.title, inferred: L2.inferred, note: key === "canopy" ? `${L2.note} Drawn at local-board scale, to zoom 12.` : L2.note, rows: PAL.rows(key) });
+        sections.push({ id: key, title: L2.title, inferred: L2.inferred, note: key === "canopy" ? `${L2.note} Drawn at local-board scale, to zoom 12.` : key === "positions" ? (ALTORecordLinks.legendNote(releaseMetadata) || L2.note) : L2.note, rows: PAL.rows(key) });
       }
       // Release 6.3: the Notable Group of Trees areas, said as Council's indicative layer; inside is not scheduled.
       if (state.showGroupAreas) sections.push({ id: "groupAreas", title: "Notable Group of Trees areas", rows: [{ key: "group", label: "Schedule 10 group area", colour: tok("--color-protected"), mark: "dashed-line", count: null }],
-        note: "Auckland Unitary Plan Notable Group of Trees Overlay, Plans and Places, Auckland Council (retrieved 4 Jun 2026; CC BY 4.0). The overlay is indicative; a tree inside an area is not thereby one of the scheduled trees." });
+        note: "Auckland Unitary Plan Notable Group of Trees Overlay, Plans and Places, Auckland Council (retrieved 4 Jun 2026; CC BY 4.0). The overlay is indicative; a tree inside an area is not thereby one of the scheduled trees. Select an area for its name and Schedule 10 item; the search finds a group by its name, its item or a street beside it." });
       if (state.onlyMaxima && maxima) {
         const set = ALTOMaxima.mapSet(maxima, state.maximaArea);
         sections.push({ id: "maxima", title: "Species maxima", rows: [{ key: "maximum", label: "ring = species maximum", colour: tok("--color-selection"), mark: "ring", count: null }],
@@ -1446,13 +1493,15 @@
         map.setPaintProperty("points", "circle-color", markerFill(expression));
         map.setPaintProperty("points", "circle-stroke-color", markerStrokeColour(expression));
         // Detection evidence is drawn in colour, so every marker is opaque there; elsewhere uncertain detections fade.
-        if (!change) map.setPaintProperty("points", "circle-opacity", mode === "evidence" ? 0.94 : pointOpacityExpr());
+        if (!change) map.setPaintProperty("points", "circle-opacity", pointOpacityExpr(mode));
       }
       // Crowns: one crown colour in Source mode; the colour of their tree in the other modes.
       const fill = mode === "source" || change ? CROWN_FILL() : expression, line = mode === "source" || change ? CROWN_LINE() : expression;
       if (map.getLayer("crowns-fill")) map.setPaintProperty("crowns-fill", "fill-color", fill);
       for (const id of ["crowns-outline", "crowns-outline-drawn"]) if (map.getLayer(id)) map.setPaintProperty(id, "line-color", line);
       if (map.getLayer("points-duplicate")) map.setLayoutProperty("points-duplicate", "visibility", mode === "evidence" ? "visible" : "none");
+      // The Council-status rings fade out with the markers in "Canopy change since 2013".
+      if (map.getLayer("points-council-status")) map.setLayoutProperty("points-council-status", "visibility", change ? "none" : "visible");
       renderLegend(mode);
       writeViewLink();
     }
@@ -1533,6 +1582,8 @@
         const k = ALTOSources.classify(p);
         for (const s of k.sources) counts[s] = (counts[s] || 0) + 1;
         if (k.protected) counts.s_protected = (counts.s_protected || 0) + 1;
+        if (k.councilStatus) counts.s_council_status = (counts.s_council_status || 0) + 1;
+        if (k.notCounted) counts.s_not_counted = (counts.s_not_counted || 0) + 1;
         counts["q_" + k.quality] = (counts["q_" + k.quality] || 0) + 1;
       }
       const sample = map.getZoom() < 16, ringsOnly = state.onlyMaxima && !!maxima;
@@ -1552,7 +1603,9 @@
       // Benefits: release 6.3's benefitValueNzdY (stormwater and carbon), else release 6.2's totalValueNzdY (release-fields.js).
       const b = ALTOFields.headlineBenefit(h);
       return { markers: h.trees ?? ds.current_map_markers ?? null, crowns: h.crowns ?? ds.crown_records ?? null, schedule: h.protected ?? null, lidar: h.lidarInferred ?? null,
-        value: b ? b.value : null, valueBasis: b ? b.basis : null, runoff: h.runoffM3Y ?? null, carbon: h.carbonTco2e ?? null };
+        value: b ? b.value : null, valueBasis: b ? b.basis : null, runoff: h.runoffM3Y ?? null, carbon: h.carbonTco2e ?? null,
+        // Release 6.4: markers not counted as separate trees, by reason (null for an earlier release).
+        notCounted: ALTOFields.separateCounts(m) };
     }
     // The active filters in a few words, for the Area subtitles ("no filters" when none).
     function filterWords() {
@@ -1762,11 +1815,18 @@
       const chip = (attr, item, pressed, countKey) => `<button class="legend-row" type="button" ${attr}="${item.key}" aria-pressed="${pressed}" title="${escapeHtml(item.note || "")}"><span class="dot${item.mark === "ringed-dot" ? " dot-ringed" : ""}" style="background:${item.colour}"></span> <span class="chip-label">${escapeHtml(item.label)}</span> <span class="chip-count" data-count-key="${countKey}">·</span></button>`;
       function renderSourceChips() {
         sourceToggles.innerHTML = ALTOSources.GROUPS.map(([g, label]) => `<div class="source-group"><h4 class="lp-eyebrow">${escapeHtml(label)}</h4><div class="lp-rows">${ALTOSources.SOURCES.filter(x => x.group === g && !x.soon).map(x => chip("data-source", x, state.visibleSources.has(x.key), x.key)).join("")}</div></div>`).join("");
-        statusToggles.innerHTML = ALTOSources.STATUS.filter(x => !x.soon).map(x => chip("data-status", x, state.statusOnly.has(x.key), "s_" + x.key).replace('class="dot"', 'class="dot dot-ring"')).join("");
-        document.getElementById("statusHelp").textContent = "Shows only map markers linked to an entry of the Notable Trees schedule (Auckland Unitary Plan, Schedule 10). ALTO checks this schedule only.";
+        // Release 6.4 adds two "show only" rows (Council status; records not counted as separate trees), offered while that
+        // release or a later one is live; their dots carry their map marks.
+        const rows = ALTOSources.statusRows(ALTOFields.release(releaseMetadata)?.number ?? null);
+        statusToggles.innerHTML = rows.map(x => chip("data-status", x, state.statusOnly.has(x.key), "s_" + x.key).replace('class="dot"', `class="dot ${x.mark === "status-ring" ? "dot-status-ring" : x.mark === "faded" ? "dot-faded" : "dot-ring"}"`)).join("");
+        document.getElementById("statusHelp").textContent = rows.length > 1
+          ? "Each shows only the map markers it names: linked to an entry of the Notable Trees schedule (Auckland Unitary Plan, Schedule 10; ALTO checks this schedule only); listed by Auckland Council’s tree register (October 2026) as removed, a stump or dead; or not counted as separate trees."
+          : "Shows only map markers linked to an entry of the Notable Trees schedule (Auckland Unitary Plan, Schedule 10). ALTO checks this schedule only.";
         qualityToggles.innerHTML = ALTOSources.QUALITY.map(x => chip("data-quality", x, state.visibleQuality.has(x.key), "q_" + x.key)).join("");
       }
       renderSourceChips();
+      // The status rows follow the live release (release 6.4 adds two): drawn again once its metadata has loaded.
+      window.addEventListener("alto:release", () => { renderSourceChips(); updateFilterControls(); });
       sourceToggles.addEventListener("click", event => {
         const b = event.target.closest("button[data-source]"); if (!b) return;
         const k = b.dataset.source;
@@ -2191,6 +2251,7 @@
     map.on("mouseenter", "missed-candidates", () => { map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", "missed-candidates", () => { map.getCanvas().style.cursor = ""; });
     map.on("click", "canopy-fill", (event) => {
+      if (map.getLayer("group-areas-fill") && map.queryRenderedFeatures(event.point, { layers: ["group-areas-fill"] }).length) return;
       const p = event.features[0] && event.features[0].properties;
       if (!p) return;
       const cover = (p.canopy_cover_pct == null) ? "–" : `${Math.round(+p.canopy_cover_pct)}%`;
@@ -2224,6 +2285,26 @@
     });
     map.on("mouseenter", "kauri-dieback", () => { map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", "kauri-dieback", () => { map.getCanvas().style.cursor = ""; });
+    // A Notable Group of Trees area: its name and Schedule 10 item in Council's words (notable_group_areas.geojson). A tree
+    // inside keeps the press, and its panel and page name the area.
+    function groupAreaPopup(p, lngLat) {
+      const item = p.schedule_item === null || p.schedule_item === undefined || p.schedule_item === "" ? null : String(p.schedule_item);
+      return new maplibregl.Popup({ closeButton: true, maxWidth: "300px" })
+        .setLngLat(lngLat)
+        .setHTML(`<div class="popup-title">${escapeHtml(p.name || "Notable Group of Trees area")}</div>
+          ${item ? `<div class="popup-row"><span>Schedule 10</span><span>item ${escapeHtml(item)}</span></div>` : ""}
+          <div class="popup-note">Notable Group of Trees area, Auckland Unitary Plan (Plans and Places, Auckland Council; CC BY 4.0; layer retrieved 4 Jun 2026). The overlay is indicative; a tree inside an area is not thereby one of the scheduled trees.</div>`)
+        .addTo(map);
+    }
+    const GROUP_AREA_YIELDS = ["points", "crowns-fill", "council-positions", "tree-change", "low-candidates", "missed-candidates", "near-canopy", "kauri-dieback"];
+    map.on("click", "group-areas-fill", (event) => {
+      if (pickMode) return;
+      if (map.queryRenderedFeatures(event.point, { layers: GROUP_AREA_YIELDS.filter(id => map.getLayer(id)) }).length) return;
+      const p = event.features[0]?.properties;
+      if (p) groupAreaPopup(p, event.lngLat);
+    });
+    map.on("mouseenter", "group-areas-fill", () => { map.getCanvas().style.cursor = "pointer"; });
+    map.on("mouseleave", "group-areas-fill", () => { map.getCanvas().style.cursor = ""; });
 
     // The change layer's survey extent, outlined whenever the layer is on: the 2013 and 2016 LiDAR height models cover
     // the central isthmus only. From the release metadata's tree_change extent ("1749-1766 kE x 5907-5925 kN (NZTM)"),
@@ -2381,7 +2462,7 @@
     map.on("mouseleave", "low-candidates", () => { map.getCanvas().style.cursor = ""; });
     // A tree or an overlay with its own popup under the pointer keeps the click; a parcel opens
     // only from open ground.
-    const PARCEL_CLICK_YIELDS = ["points", "crowns-fill", "tree-change", "low-candidates", "missed-candidates", "near-canopy", "kauri-dieback", "canopy-fill", "council-positions"];
+    const PARCEL_CLICK_YIELDS = ["points", "crowns-fill", "tree-change", "low-candidates", "missed-candidates", "near-canopy", "kauri-dieback", "canopy-fill", "group-areas-fill", "council-positions"];
     map.on("click", "properties-fill", (event) => {
       if (pickMode) return;
       if (map.queryRenderedFeatures(event.point, { layers: PARCEL_CLICK_YIELDS.filter(id => map.getLayer(id)) }).length) return;
@@ -2594,18 +2675,18 @@
     const evidenceMapReady = new Promise(resolve => map.on('load',resolve));
     ALTOGround.init({kyteBase:`${SITE_ROOT}/kyte`,dataBase:DATA_BASE,version:TILE_VERSION});
     dataMetadataReady.then(() => ALTOGround.init({version: TILE_VERSION}));
-    let releaseMetadata = null;
     const releaseReady = dataMetadataReady
       .then(m => {
         releaseMetadata = m;
         const v = ALTOVersion.publicLabel(m), chip = document.getElementById("versionChip");
         chip.innerHTML = m ? `${escapeHtml(v.text)}${v.preview ? ' <span class="badge-preview">Preview</span>' : ""}` : `Release metadata not loaded · Tool ${escapeHtml(ALTOVersion.TOOL.version)}`;
         chip.title = m ? `${ALTOVersion.label(m, { long: true })}. About this release` : `Release metadata not loaded (${releaseMetadataError || "error"}). About this release`;
-        applyReleaseFeatures(m); return m;
+        applyReleaseFeatures(m); window.dispatchEvent(new CustomEvent("alto:release", { detail: m })); return m;
       });
     // Features a data release may or may not have: the v6 growth form and the release notes page; About's totals are the
     // release's own (release metadata), or say that the metadata did not load.
     function applyReleaseFeatures(m) {
+      applyDataCredit(m);
       const growth = ALTOGrowthForm.shipped(m);
       const option = document.querySelector('#colourBy option[value="structure"]');
       if (option) option.hidden = option.disabled = !growth;
@@ -2613,8 +2694,10 @@
       // The link names its destination: the methods page for this release (its number belongs in About and methods).
       if (d.label) document.querySelectorAll("[data-release-notes]").forEach(a => { a.href = `${SITE_ROOT}/${d.label.replace(".", "")}-methods.html`; a.textContent = `Methods for release ${d.label.replace(/^v/, "")}${ALTOVersion.releaseDate?.(m) ? ` (${ALTOVersion.releaseDate(m)})` : ""}`; });
       const t = areaTotals(), about = ALTOArea.about, set = (id, text) => { const el = document.getElementById(id); el.textContent = text; el.closest(".stat").hidden = text === null; };
+      // About's words for a source a later release brings (release 6.4: the Council's tree register of October 2026).
+      document.querySelectorAll("#aboutBackdrop [data-from-release]").forEach(el => { el.hidden = !ALTOFields.atLeast(m, Number(el.dataset.fromRelease)); });
       if (!m) {
-        for (const id of ["visibleCount", "crownCount", "inferredCount", "protectedCount", "valueTotal", "runoffTotal", "carbonTotal"]) set(id, null);
+        for (const id of ["visibleCount", "notCountedCount", "crownCount", "inferredCount", "protectedCount", "valueTotal", "runoffTotal", "carbonTotal"]) set(id, null);
         // Unavailable (FE-02): which file and why, with Retry (reloads the page; the map holds no input to lose).
         const cap = document.getElementById("headlineScopeCaption");
         cap.innerHTML = `Not loaded: release-metadata.json (${escapeHtml(releaseMetadataError || "error")}). <button type="button" class="link-button" data-meta-retry>Retry</button>`;
@@ -2622,6 +2705,12 @@
         return;
       }
       set("visibleCount", t.markers != null ? formatNumber.format(t.markers) : null);
+      // Release 6.4: the tree total leaves out markers that are not a separate tree on the evidence; their count, by reason,
+      // stands beside it (release-fields.js separateCounts).
+      const sep = ALTOFields.separateCounts(m);
+      document.getElementById("visibleCountLabel").textContent = sep ? "trees counted (the tree total)" : "map markers";
+      set("notCountedCount", sep ? formatNumber.format(sep.total) : null);
+      if (sep) document.getElementById("notCountedLabel").textContent = `map markers not counted as separate trees${sep.whichCrown !== null || sep.councilRemoved !== null ? `: ${[sep.whichCrown !== null ? `${formatNumber.format(sep.whichCrown)} between crowns` : null, sep.councilRemoved !== null ? `${formatNumber.format(sep.councilRemoved)} that the Council lists as removed, a stump or dead, with no 2024 crown` : null].filter(Boolean).join("; ")}` : ""}`;
       set("crownCount", t.crowns != null ? formatNumber.format(t.crowns) : null);
       set("inferredCount", t.lidar != null ? formatNumber.format(t.lidar) : null);
       set("protectedCount", t.schedule != null ? formatNumber.format(t.schedule) : null);
@@ -2629,7 +2718,7 @@
       { const lab = document.getElementById("valueTotalLabel"); if (lab) lab.textContent = t.valueBasis === "stormwater_carbon" ? "benefits: stormwater and carbon (estimate)" : "benefits (estimate; sensitivity scenario)"; }
       set("runoffTotal", t.runoff != null ? `${about(t.runoff, { unit: "m³" })} a year` : null);
       set("carbonTotal", t.carbon != null ? about(t.carbon, { unit: "t CO₂e" }) : null);
-      document.getElementById("headlineScopeCaption").textContent = `Release ${d.label ? d.label.replace(/^v/, "") : ""} totals from its release metadata. Benefits, runoff and carbon are estimates (sensitivity scenario; range not computed) for current crowns, one set per crown.${t.valueBasis === "stormwater_carbon" ? " Benefits are stormwater plus carbon; air-quality and cooling dollars are not release-eligible." : ""}`;
+      document.getElementById("headlineScopeCaption").textContent = `Release ${d.label ? d.label.replace(/^v/, "") : ""} totals from its release metadata. Benefits, runoff and carbon are estimates (sensitivity scenario; range not computed) for current crowns, one set per crown.${t.valueBasis === "stormwater_carbon" ? " Benefits are stormwater plus carbon; air-quality and cooling dollars are not release-eligible." : ""}${sep ? " Markers not counted as separate trees stay on the map with their numbers and labels; Filters › Status shows them." : ""}`;
     }
     document.querySelectorAll("[data-site-link]").forEach(a => { a.href = `${SITE_ROOT}/${a.dataset.siteLink}`; });
     // Species maxima: load the release's maxima.json, offer the filter for each area that has a clear lead, give an open
@@ -2977,8 +3066,10 @@
         });
         // Where it sits among similar trees, from the release's comparison tables (when published), and its field
         // measurements (field/measurements_v1.json): a tree measured in the field has its key measurements drawn again.
-        ALTOTreeRecord.enrich(full, env, { parts: ["context", "field"], onPart: name => {
+        ALTOTreeRecord.enrich(full, env, { parts: ["context", "field", "planting"], onPart: name => {
           if (requestId !== profileRequestId) return;
+          // A release with planting dates (none yet; held for release 6.5): the date joins the tree's lines when it arrives.
+          if (name === "planting") { if (full.planting?.status !== "ready") return; const slot = profileBody.querySelector(".tp-lines-slot"); if (slot) slot.innerHTML = ALTOInstrument.releaseLines(full, { cls: "ti-lines tp-lines" }); return; }
           if (name === "field") {
             if (full.field?.status !== "ready") return;
             const metricsSection = profileBody.querySelector("#tpMetrics")?.closest("section"), article = profileBody.querySelector("article.tp");
@@ -3369,6 +3460,52 @@
         return `${f.properties.board_name} Local Board. Area sums the trees drawn inside it.`;
       }
       const boardByName = name => boardList.find(b => ALTOCommand.normalise(b.label) === ALTOCommand.normalise(name));
+      // Notable Group of Trees areas: one item for each Schedule 10 item, read when the search is first used. The name, the
+      // item number or a street beside the area finds it, since the Council names a group by its trees and not by its address
+      // (item 2845, "Pohutukawa, tree fern", beside Niagara Place). Choosing one switches the layer on and shows the area.
+      const GROUP_NEAR_M = 150, GROUP_NEAR_DEG = 0.002;
+      let groupList = [], groupsRead = false;
+      function loadGroups() {
+        if (groupsRead || !groupAreasShipped) return;
+        groupsRead = true;
+        fetch(vq(`${DATA_BASE}/notable_group_areas.geojson`)).then(r => r.ok ? r.json() : Promise.reject(new Error(String(r.status)))).then(fc => {
+          const byItem = new Map();
+          for (const f of fc.features || []) {
+            const p = f.properties || {}, item = String(p.schedule_item ?? "").trim(), name = String(p.name || "").trim();
+            if (!item || !name) continue;
+            if (!byItem.has(item)) byItem.set(item, { id: `group:${item}`, group: "Groups", item, name, label: name.length > 72 ? `${name.slice(0, 70).trimEnd()}…` : name,
+              words: [name, item, `item ${item}`, `schedule ${item}`, `schedule 10 item ${item}`], meta: `Notable group · Schedule 10 item ${item}`, features: [], bbox: [Infinity, Infinity, -Infinity, -Infinity], boost: -10 });
+            const g = byItem.get(item);
+            g.features.push(f);
+            for (const [x, y] of f.geometry.coordinates.flat(f.geometry.type === "Polygon" ? 1 : 2)) g.bbox = [Math.min(g.bbox[0], x), Math.min(g.bbox[1], y), Math.max(g.bbox[2], x), Math.max(g.bbox[3], y)];
+          }
+          groupList = [...byItem.values()].map(g => ({ ...g, run: () => showGroupArea(g) }));
+          search?.refresh();
+        }).catch(() => { groupsRead = false; });
+      }
+      function showGroupArea(g) {
+        setCheck("showGroupAreas", true);
+        clearSearchPin();
+        const [w, s0, e, n] = g.bbox, dx = Math.max(0.0004, (e - w) * 0.12), dy = Math.max(0.0003, (n - s0) * 0.12);
+        // On a phone the sheet folds to its bar, and the popup needs the room above the area.
+        const height = map.getCanvas().clientHeight;
+        map.fitBounds([[w - dx, s0 - dy], [e + dx, n + dy]], { padding: sheetLayout.matches ? { top: Math.round(height * 0.3), right: 28, bottom: Math.round(height * 0.2), left: 28 } : propertyPadding(), maxZoom: 18, duration: reducedMotion.matches ? 0 : 900 });
+        const f = g.features[0], at = ALTOCommand.pointInArea(f.geometry);
+        if (at) groupAreaPopup(f.properties, at);
+        return `${g.label}: Schedule 10 item ${g.item}.`;
+      }
+      // The areas beside a street or an address the search found, nearest first.
+      function groupsBeside(res, items) {
+        const where = res.streets?.length ? res.streets : res.rows.length ? [{ street: res.rows[0].street, points: res.rows.filter(a => a.street === res.rows[0].street).map(a => [Number(a.lon), Number(a.lat)]) }] : [];
+        const near = new Map();
+        for (const w of where) for (const g of groupList) {
+          if (items.some(i => i.id === g.id)) continue;
+          if (w.bbox && (g.bbox[0] > w.bbox[2] + GROUP_NEAR_DEG || g.bbox[2] < w.bbox[0] - GROUP_NEAR_DEG || g.bbox[1] > w.bbox[3] + GROUP_NEAR_DEG || g.bbox[3] < w.bbox[1] - GROUP_NEAR_DEG)) continue;
+          const d = Math.min(...g.features.map(f => ALTOCommand.metresToArea(w.points, f.geometry) ?? Infinity));
+          if (d <= GROUP_NEAR_M && !(near.get(g.id)?.d <= d)) near.set(g.id, { g, d, street: w.street });
+        }
+        return [...near.values()].sort((a, b) => a.d - b.d).slice(0, 3).map(({ g, d, street }) => ({ ...g, meta: `${g.meta} · ${d ? `about ${Math.max(10, Math.round(d / 10) * 10)} m from ${street}` : `on ${street}`}` }));
+      }
       function examples() {
         const ex = [
           { id: "ex:protected", label: "notable trees", meta: "Notable Trees schedule", run: () => { state.statusOnly = new Set(["protected"]); refresh(); return "Notable Trees schedule only"; } },
@@ -3384,7 +3521,7 @@
       const search = ALTOCommand.bind({
         input, list: document.getElementById("propertyOptions"), status: document.getElementById("propertyStatus"), live: document.getElementById("searchLive"),
         ctx: {
-          items: commandItems, species: speciesGroups, places: () => boardList, speciesItem, treeId: treeIdItem, height: n => heightItem(n), examples,
+          items: commandItems, species: speciesGroups, places: () => boardList, groups: () => groupList, speciesItem, treeId: treeIdItem, height: n => heightItem(n), examples,
           exampleNote: () => (releaseMetadata?.derived_products?.tree_ids ? "Addresses, tree numbers and record IDs work too: 12 Queen Street, TMCTT6X4, trp_ACCT0245027."
             : "Addresses and tree numbers work too: 12 Queen Street, TZ69KK1G.") + (coarsePointer.matches ? "" : " Press / on the map or in this panel, or Ctrl K, to come back here."),
           combine: (left, place) => ({ id: `${left.id}@${place.id}`, label: `${left.label.replace(/ \((on|shown|already|current)\)$/, "")} in ${place.label}`,
@@ -3395,16 +3532,15 @@
         // ("Grattan Place, Freemans Bay · street · 24 addresses"), and a street typed with the wrong suburb falls back to
         // where the street is.
         addresses: async (text, items) => {
-          const t = text.trim(), lead = /^(unit|flat|apt)?\s*\d/i.test(t);
-          if (!lead && (t.length < 4 || items.filter(i => (i.score || 0) >= 80).length >= 2)) return [];
-          const res = await ALTOProperty.search(DATA_BASE, TILE_VERSION, t, 5, { streets: true });
+          if (!ALTOCommand.wantsAddresses(text, items)) return [];
+          const res = await ALTOProperty.search(DATA_BASE, TILE_VERSION, text.trim(), 5, { streets: true });
           const elsewhere = res.suburbMismatch ? ` · not in ${res.typedSuburb}` : "";
           const streets = (res.streets || []).map(st => ({ id: `street:${st.street}|${st.suburb || ""}`, group: "Streets", label: `${st.street}${st.suburb ? `, ${st.suburb}` : ""}`,
             meta: `street · ${formatNumber.format(st.n)} address${st.n === 1 ? "" : "es"}${elsewhere}${res.hasNumber ? "" : " · add a house number for one address"}`, keepText: `${st.street}${st.suburb ? `, ${st.suburb}` : ""}`,
             run: () => { showStreet(st); return `${st.street}${st.suburb ? `, ${st.suburb}` : ""}: ${formatNumber.format(st.n)} addresses shown`; } }));
           const rows = res.rows.map(a => ({ id: `addr:${a.pid}:${a.unit || ""}/${a.number}`, label: ALTOProperty.label(a), meta: `${a.suburb || "Auckland"}${elsewhere}`, keepText: ALTOProperty.fullLabel(a),
             run: () => { openProperty(a.pid, a); pinAt(Number(a.lon), Number(a.lat), ALTOProperty.fullLabel(a)); return null; } }));
-          return [...streets, ...(res.hasNumber || !streets.length ? rows : rows.slice(0, 2))];
+          return [...streets, ...(res.hasNumber || !streets.length ? rows : rows.slice(0, 2)), ...groupsBeside(res, items)];
         },
         onOpen: () => {
           const list = document.getElementById("propertyOptions"), vv = window.visualViewport;
@@ -3423,6 +3559,7 @@
       input.addEventListener("focus", loadBoards);
       input.addEventListener("input", loadBoards);
       map.once("idle", () => setTimeout(loadBoards, 800));
+      for (const type of ["focus", "input"]) input.addEventListener(type, loadGroups);
       window.ALTOSearch = search;
       // A search handed over by another page (the 404 page's form sends /?q=…): the text in the box, its suggestions open.
       const handed = new URL(window.location.href).searchParams.get("q")?.trim();

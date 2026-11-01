@@ -111,6 +111,73 @@ assert.deepEqual(C.suggest('Devonport Primary School',mctx),[],'a school finds n
   assert.equal((await P.search('./data','t','Devonport Primary School',5,{streets:true})).rows.length,0,'no street called Devonport Primary School');
   // The map's street row: the advice "add a house number" only when none was typed; "not in <suburb>" on a fallback.
   assert.ok(map.includes('${res.hasNumber ? "" : " · add a house number for one address"}')&&map.includes('const elsewhere = res.suburbMismatch ? ` · not in ${res.typedSuburb}` : "";'),'street row wording');
-  console.log('command search: all checks passed (including UX-03: placeholder, no-match text, maxima, height and schedule words, Grattan Place, Devonport Primary School)');
+  // Notable Group of Trees areas: found by their name or Schedule 10 item, and placed by distance from a street's address
+// points, since the Council names a group by its trees (item 2845, "Pohutukawa, tree fern", about 30 m from 3 Niagara Place).
+{
+  const ring=[[174.73597,-36.8213],[174.73727,-36.8213],[174.73727,-36.82058],[174.73597,-36.82058],[174.73597,-36.8213]],area={type:'Polygon',coordinates:[ring]};
+  const groups=()=>[{id:'group:2845',label:'Pohutukawa, tree fern',words:['Pohutukawa, tree fern','2845','item 2845','schedule 10 item 2845'],meta:'Notable group · Schedule 10 item 2845',boost:-10}];
+  const ctx={items:()=>[],groups};
+  for(const q of ['tree fern','2845','item 2845','schedule 10 item 2845','pohutukawa fern'])assert.equal(C.suggest(q,ctx)[0]?.id,'group:2845',q);
+  assert.equal(C.suggest('Pohutukawa, tree fern',ctx)[0].group,'Groups');
+  assert.equal(C.suggest('niagara',ctx).length,0,'the name alone says nothing of the street: the street search adds it (map-app.js groupsBeside)');
+  assert.deepEqual(C.grouped([{id:'s',group:'Streets',score:110},{id:'g',group:'Groups',score:-1},{id:'a',group:'Addresses',score:-2}]).map(g=>g.name),['Streets','Groups','Addresses']);
+  const d=C.metresToArea([[174.735839,-36.820969]],area);
+  assert.ok(d>10&&d<20,`from the point to the edge, ${d}`);
+  assert.equal(C.metresToArea([[174.7365,-36.821]],area),0,'a point inside');
+  assert.equal(C.metresToArea([],area),null);
+  assert.ok(C.metresToArea([[174.7,-36.8]],area)>3000);
+  assert.deepEqual(C.pointInArea(area),[(174.73597+174.73727)/2,(-36.8213-36.82058)/2],'the centre, inside');
+  const bend={type:'Polygon',coordinates:[[[0,0],[10,0],[10,10],[9,10],[9,1],[0,1],[0,0]]]},at=C.pointInArea(bend);
+  assert.ok(bend.coordinates[0].some(p=>p[0]===at[0]&&p[1]===at[1]),'a bent area gives a point of its edge, never the empty middle');
+  assert.equal(C.pointInArea(null),null);
+}
+// A Notable group is named by its trees ("Puriri", "Rimu", "Grove of native trees"), so its name is often a street's too. A
+// group row never stands in for the street: the address lookup still runs, the streets rank as they would without it, and
+// it takes no default from them. The combobox itself, on a small stand-in for the page.
+{
+  const el=()=>({children:[],attrs:{},dataset:{},hidden:false,on:{},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},addEventListener(t,fn){(this.on[t]??=[]).push(fn);},
+    append(c){this.children.push(c);},replaceChildren(){this.children=[];},scrollIntoView(){},
+    options(){const all=[],walk=n=>{for(const c of n.children){if(c.attrs.role==='option')all.push(c);walk(c);}};walk(this);return all;},
+    querySelectorAll(){return this.options();},querySelector(q){const i=/data-index="(-?\d+)"/.exec(q)?.[1];return this.options().find(o=>o.dataset.index===i)||null;}});
+  global.document={createElement:el};
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const group=(item,name)=>({id:`group:${item}`,group:'Groups',item,label:name,words:[name,item,`item ${item}`],meta:`Schedule 10 item ${item}`,boost:-10,run:()=>`group ${item}`});
+  const open=async({species=[],groups=[],streets=[],items=()=>[]},text,{wait=320}={})=>{
+    const input=el(),list=el(),status=el(),ran=[],asked=[];input.value='';list.id='box';input.blur=()=>{};
+    C.bind({input,list,status,ctx:{items,species:()=>species,groups:()=>groups,speciesItem:n=>({run:()=>n})},
+      addresses:async(t,found)=>{asked.push(t);if(!C.wantsAddresses(t,found))return [];
+        return streets.filter(s=>s.toLowerCase().startsWith(t.trim().toLowerCase())).map((s,k)=>({id:`street:${k}`,group:'Streets',label:s,run:()=>s}));},
+      onRun:it=>ran.push(it.id)});
+    input.value=text;input.on.input[0]();await sleep(wait);
+    const rows=()=>list.options().map(o=>o.innerHTML.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim());
+    const active=()=>list.options().find(o=>o.id===input.attrs['aria-activedescendant'])?.innerHTML.replace(/<[^>]+>/g,'')??null;
+    const enter=async()=>{input.on.keydown[0]({key:'Enter',preventDefault(){},stopPropagation(){}});await sleep(10);};
+    return {rows,active,enter,ran,asked,list};
+  };
+  // "Puriri": a species and a group, both over the line that spares a lookup. The streets still come, after them.
+  const puriri=await open({species:[['Puriri',4000,['Puriri']]],groups:[group('101','Puriri')],streets:['Puriri Road, Manurewa','Puriri Avenue, Northcote']},'Puriri');
+  assert.deepEqual(puriri.asked,['Puriri'],'the lookup runs');
+  assert.ok(puriri.rows().some(r=>r.startsWith('Puriri Road, Manurewa')),`a species and a group: the streets stay (${puriri.rows()})`);
+  assert.ok(puriri.active().startsWith('Puriri'),'the species keeps the default');await puriri.enter();assert.deepEqual(puriri.ran,['species:Puriri']);
+  // "Grove": nothing but a group's name. The street comes first, as it does with no group, and Enter takes the street.
+  const grove=await open({groups:[group('102','Grove of native trees')],streets:['Grove Road, Papakura']},'Grove');
+  assert.ok(grove.rows()[0].startsWith('Grove Road, Papakura'),`a street ranks over a group's name (${grove.rows()})`);
+  assert.equal(grove.active(),'Grove Road, Papakura','the default is the street');await grove.enter();assert.deepEqual(grove.ran,['street:0'],'Enter leaves the layer and the map alone');
+  // Enter before the streets have answered does not run the group either.
+  const quick=await open({groups:[group('102','Grove of native trees')],streets:['Grove Road, Papakura']},'Grove',{wait:110});
+  assert.equal(quick.active(),null,'no default yet');await quick.enter();assert.deepEqual(quick.ran,[]);
+  // With no street of that name the group is the answer, and takes the default once the lookup has come back empty.
+  const named=await open({groups:[group('2845','Pohutukawa, tree fern')]},'tree fern');
+  assert.deepEqual(named.rows(),['Pohutukawa, tree fern Schedule 10 item 2845']);assert.ok(named.active().startsWith('Pohutukawa'));await named.enter();assert.deepEqual(named.ran,['group:2845']);
+  // The rule itself: two commands or species still spare the lookup, and a group is never one of the two.
+  const hit=(group,score)=>({group,score});
+  assert.equal(C.wantsAddresses('Puriri',[hit('Species',104),hit('Groups',90)]),true);
+  assert.equal(C.wantsAddresses('Grove',[hit('Groups',90),hit('Groups',85)]),true);
+  assert.equal(C.wantsAddresses('colour by height',[hit('Map',100),hit('Presets',90)]),false);
+  assert.equal(C.wantsAddresses('colour by height',[hit('Map',100),hit('Presets',90),hit('Groups',90)]),false);
+  assert.equal(C.wantsAddresses('Oak',[]),false,'three letters: too short');assert.equal(C.wantsAddresses('12 Oak',[hit('Map',100),hit('Presets',90)]),true,'a house number always looks');
+  assert.ok(map.includes('if (!ALTOCommand.wantsAddresses(text, items)) return [];'),'the map search asks the same rule');
+}
+console.log('command search: all checks passed (including UX-03: placeholder, no-match text, maxima, height and schedule words, Grattan Place, Devonport Primary School)');
 })().catch(e=>{console.error(e);process.exit(1);});
 

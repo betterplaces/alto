@@ -19,11 +19,12 @@ height and its record link, and the assumptions behind every estimate.
   tree, a link to street-level imagery, benefits, photos and citation. ALTO moved to alto.org.nz on
   29 October 2026; links to alto.tfwelch.com still reach the same page.
 - **Versions:** the interface (tool) and the data release are versioned separately and shown together;
-  the site now runs data release v6.3 with tool 0.2.17.1 ("Release 6.3 · 17 Oct 2026 · Tool 0.2.17.1"),
-  tagged `data-v6.3` and `tool-v0.2.17.1` in this repository. See [`VERSIONING.md`](VERSIONING.md) and
+  the site now runs data release v6.4 with tool 0.2.18 ("Release 6.4 · 19 Oct 2026 · Tool 0.2.18"),
+  tagged `tool-v0.2.18` in this repository; release 6.3 is tagged `data-v6.3`. See [`VERSIONING.md`](VERSIONING.md) and
   [`CHANGELOG.md`](CHANGELOG.md).
 - **Release notes:** [Methods](https://alto.org.nz/methods.html) lists every release, and
   [How ALTO is made](https://alto.org.nz/how-alto-is-made.html) gives one overview.
+  [v6.4](https://alto.org.nz/v64-methods.html) (the October 2026 Council tree register, record links, Council status),
   [v6.3](https://alto.org.nz/v63-methods.html) (benefit value, height and record checks, height class,
   group areas, licences, species names),
   [v6.2](https://alto.org.nz/v62-methods.html) (reviewer-confirmed crowns and palm-type crowns),
@@ -61,13 +62,15 @@ This is a research beta. The release is reproducible and openly documented, but 
 independently validated. Read [`docs/v5/release-review.md`](docs/v5/release-review.md),
 [`docs/v52/linking.md`](docs/v52/linking.md), [`docs/v6/growth-form.md`](docs/v6/growth-form.md),
 [`docs/v61/tree-numbers.md`](docs/v61/tree-numbers.md), the
-[release 6.3 methods page](https://alto.org.nz/v63-methods.html) and
+[release 6.4 methods page](https://alto.org.nz/v64-methods.html) and
 [`docs/methods/beta_known_limitations.md`](docs/methods/beta_known_limitations.md) before using
 any estimate for a decision.
 
 ## The current release
 
-Data release v6.3 (`20261017-v6.3`, 17 October 2026, live from 18 October), shown with tool 0.2.17.1. It
+Data release v6.4 (`20261019-v6.4`, 19 October 2026, live from 2 November) adds the October 2026 Auckland
+Council tree register beside the June copy; its [methods page](https://alto.org.nz/v64-methods.html) gives its
+counts. The table below still gives the figures of data release v6.3 (`20261017-v6.3`). That release
 values benefits as stormwater plus carbon, checks every height and record-to-crown link, replaces the
 life-stage label and the irreplaceability class with a height class and a crown replacement time, joins
 Schedule 10 entries and the Notable Group of Trees areas, gives every source its licence (OpenStreetMap

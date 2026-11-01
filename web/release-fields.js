@@ -1,5 +1,8 @@
-/* Release fields: what a map feature, a parcel record or a tree's full record carries in data releases 6.2 and 6.3,
+/* Release fields: what a map feature, a parcel record or a tree's full record carries in data releases 6.2 to 6.4,
  * read one way on every surface (map, tree panel, tree page, Area, property, Species maxima).
+ *
+ * Release 6.4 (tool 0.2.18) adds cst (the Council's status: removed, stump or dead) and nc (not counted as a separate tree:
+ * which_crown or council_removed) on map markers, and the separate counts in the release metadata.
  *
  * Release 6.3 renamed or replaced fields: benefit_value_nzd_y (stormwater and carbon) for total_value_nzd_y, which also
  * counted air-quality and cooling dollars; height_class for life_stage; crown_replacement (a band of years, or
@@ -70,6 +73,25 @@
   const groupItem=p=>{const n=num(p?.grp);return n!==null&&n>0?n:null;};
   const speciesKey=p=>typeof p?.sp==='string'&&p.sp.trim()?p.sp.trim():null;
 
+  // ---------- Council status and counting (release 6.4) ----------
+  // cst: the status Auckland Council's tree register (October 2026) gives the tree (removed, stump or dead), set on a marker
+  // only when no Live register record is on the same tree. Drawn hollow with a dashed ring, so the mark carries it, not
+  // the colour alone. nc: why a marker is not counted as a separate tree: which_crown (its only evidence is a register
+  // record the linker left between crowns: probably one of the crowns beside it) or council_removed (its only evidence is
+  // a Removed, Stump or Dead status, with no Live record and no 2024 crown). Such markers stay on the map with their
+  // numbers and labels, and are reported in a separate count. Earlier releases carry neither field: both read null.
+  const CST=['removed','stump','dead'],NC=['which_crown','council_removed'];
+  const CST_WORDS={removed:'Removed',stump:'Stump',dead:'Dead'};
+  const NC_WORDS={which_crown:'probably one of the crowns beside it',
+    council_removed:'Auckland Council’s tree register lists it as removed, a stump or dead, and the 2024 LiDAR survey shows no crown here'};
+  const councilStatus=p=>{const v=typeof p?.cst==='string'?p.cst.trim().toLowerCase():null;return CST.includes(v)?v:null;};
+  const notCounted=p=>{const v=typeof p?.nc==='string'?p.nc.trim().toLowerCase():null;return NC.includes(v)?v:null;};
+  // "Not counted as a separate tree: probably one of the crowns beside it", or null.
+  const notCountedText=p=>{const k=notCounted(p);return k?`Not counted as a separate tree: ${NC_WORDS[k]}.`:null;};
+  // Map expressions: a marker the Council's register lists as removed, a stump or dead; a marker not counted separately.
+  const councilStatusExpr=()=>['in',['coalesce',['get','cst'],''],['literal',CST]];
+  const notCountedExpr=()=>['in',['coalesce',['get','nc'],''],['literal',NC]];
+
   // ---------- the release ----------
   // The data release a metadata file describes: {label:'v6.3', number:6.3}; data_release first, else the dataset_version
   // ("metro-2026.10.17-pointcloud-v6.3").
@@ -122,8 +144,32 @@
   // The filter on the map features: release 6.3 species keys (sp), release 6.2 common names (species_common).
   const speciesExpr=(values,keyed)=>keyed?['match',['coalesce',['get','sp'],'__none__'],[...values],true,false]:['match',['coalesce',['get','species_common'],'Unknown'],[...values],true,false];
 
+  // The release's methods page: v63-methods.html for release 6.3, v64-methods.html from release 6.4 on (the page of the
+  // release the metadata names; null when the metadata names none).
+  const methodsPage=meta=>{const r=release(meta);return r?`${r.label.replace('.','')}-methods.html`:null;};
+  // Release 6.4's separate counts in the release metadata: map markers not counted as separate trees, by reason, as release
+  // 6.4 writes them (release_tools/assemble_v64.py: dataset.counting_v64.not_counted {which_crown, council_removed, total};
+  // the tree total stays dataset.headline_totals.trees). The camelCase names of tool 0.2.18's first draft in headline_totals
+  // are still read. null for a release without them.
+  function separateCounts(meta){
+    const n=meta?.dataset?.counting_v64?.not_counted||meta?.counting_v64?.not_counted||null;
+    const h=meta?.dataset?.headline_totals||meta?.headline_totals||{};
+    const which=num(n?.which_crown??h.notCountedWhichCrown??h.not_counted_which_crown),removed=num(n?.council_removed??h.notCountedCouncilRemoved??h.not_counted_council_removed);
+    let total=num(n?.total??h.notCounted??h.not_counted);
+    if(total===null&&(which!==null||removed!==null))total=(which||0)+(removed||0);
+    return total===null?null:{total,whichCrown:which,councilRemoved:removed};
+  }
+  // A parcel's Council records not counted as separate trees (release 6.4 property summaries: n_council_records_not_counted,
+  // release_tools/products_v64.py; the reasons when a release gives them). null for a parcel of an earlier release.
+  function parcelNotCounted(p){
+    const total=num(p?.n_council_records_not_counted??p?.n_not_counted);
+    if(total===null)return null;
+    return {total,whichCrown:num(p?.n_not_counted_which_crown),councilRemoved:num(p?.n_not_counted_council_removed)};
+  }
+
   const api={num,benefit,benefitValue,BASIS_WORDS,headlineBenefit,CLASSES,heightClassKey,heightClassExpr,BANDS,crownReplacement,
-    heightCheck,linkCheck,flagged,implausible,groupItem,speciesKey,speciesGroups,speciesExpr,release,atLeast,pm25CoolingShown};
+    heightCheck,linkCheck,flagged,implausible,groupItem,speciesKey,speciesGroups,speciesExpr,release,atLeast,pm25CoolingShown,
+    CST,NC,CST_WORDS,NC_WORDS,councilStatus,notCounted,notCountedText,councilStatusExpr,notCountedExpr,methodsPage,separateCounts,parcelNotCounted};
   root.ALTOFields=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis==='undefined'?window:globalThis);

@@ -46,6 +46,13 @@ for(const n of Object.keys(F62.trees))assert.ok(!I.protectionLine(build(F62,n)).
   assert.ok(app.includes('if (state.showGroupAreas && groupAreasShipped) loadOverlay("akl-group-areas", "notable_group_areas.geojson");'),'read only from a release that ships the file');
   assert.ok(/ALTOFields\.atLeast\(metadata, 6\.3\)/.test(app),'release 6.3 and later');
   assert.ok(app.includes('label: "Schedule 10 group area", colour: tok("--color-protected"), mark: "dashed-line"'),'the legend names it, with the dash');
+  assert.ok(/id: "group-areas-fill",\s*type: "fill",\s*source: "akl-group-areas"/.test(app)&&app.indexOf('id: "group-areas-fill"')<app.indexOf('id: "group-areas-line"'),'tool 0.2.18: the area itself, under its outline');
+  assert.ok(app.includes('for (const id of ["group-areas-fill", "group-areas-line"]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", state.showGroupAreas ? "visible" : "none");'),'the two switch together');
+  assert.ok(/map\.on\("click", "group-areas-fill"[\s\S]{0,260}GROUP_AREA_YIELDS[\s\S]{0,160}groupAreaPopup\(p, event\.lngLat\)/.test(app),'a press on open ground gives the area; a tree inside keeps the press');
+  assert.ok(app.includes('<div class="popup-row"><span>Schedule 10</span><span>item ${escapeHtml(item)}</span></div>')&&app.includes('escapeHtml(p.name ||'),'the popup gives the name and the item, escaped');
+  assert.ok(/const GROUP_AREA_YIELDS = \["points", "crowns-fill", "council-positions"/.test(app)&&/PARCEL_CLICK_YIELDS = \[[^\]]*"group-areas-fill"/.test(app),'a parcel yields to the area, the area to a tree');
+  assert.ok(app.includes('fetch(vq(`${DATA_BASE}/notable_group_areas.geojson`))')&&app.includes('groups: () => groupList')&&app.includes('...groupsBeside(res, items)'),'the search reads the areas and adds those beside a street, after its addresses');
+  assert.ok(/function showGroupArea\(g\) \{\s*setCheck\("showGroupAreas", true\);/.test(app),'choosing one switches the layer on');
   assert.equal(VL.LAYERS.showGroupAreas,'groupareas','a shared view keeps it on');
   const v=VL.decode(new URLSearchParams('layers=groupareas'));
   assert.equal(v.layers?.showGroupAreas,true);

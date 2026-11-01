@@ -43,6 +43,33 @@ assert.ok(html.includes('tree very likely')&&!/(^|[^e] )very likely/.test(html.r
 const many=P.render({property:{...property,n_trees:418,trees_truncated:1},trees:Array.from({length:300},(_,i)=>({tree_id:'t'+i,total_value_nzd_y:1}))},{pid:'1'});
 assert.ok(many.includes('data-property-rings') && many.includes('ring all 418'),'a truncated list says which trees the map rings');
 assert.ok(!html.includes('$102'),'street trees are never added to the property total');
+// Release 6.4: a street record not counted as a separate tree stays listed with its reason in evidence_tier (docs/v64_P7_questions.md
+// Q20; parcel 8345591 had two, a stump and a removed record), so a parcel with only such records never reads "0 street trees".
+{
+  const labelled=(extra,street)=>P.render({property:{...property,n_trees:0,n_street_nearby:0,street_nearby_value_nzd_y:0,n_street_nearby_not_counted:street.length,...extra},trees:[],street_trees:street},{pid:'8345591'});
+  const stump={tree_id:'akl_tree_trp_ACCT0199041',distance_m:3,height_m:null,species_common:'Copper Sheen',evidence_tier:'stump'};
+  const removed={tree_id:'akl_tree_trp_ACCT0155496',distance_m:6.9,height_m:null,species_common:null,evidence_tier:'removed'};
+  const gone=labelled({},[stump,removed]),text=gone.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+  assert.ok(!/\b0 street trees?\b/.test(text)&&!text.includes('worth about'),`no sentence for a count of none (${text})`);
+  assert.ok(text.includes('Copper Sheen')&&text.includes('3 m outside · Council: stump')&&text.includes('6.9 m outside · Council: removed'),'each record shows its label');
+  assert.ok(text.includes('Council street records just outside')&&text.includes('Council records not counted separately: 2 within 10 m of the boundary'),text);
+  // The Council's status is the Council's; "between crowns" is the linker's, and the note never says the Council listed it.
+  assert.ok(text.includes('(removed, a stump or dead in the Council’s register, or left between crowns, probably one of the crowns beside them)')&&!/listed by the Council[^.]*crowns beside/.test(text),text);
+  assert.equal((gone.match(/not valued/g)||[]).length,2,'neither carries a value');
+  const mixed=labelled({n_street_nearby:1,street_nearby_value_nzd_y:40,n_street_nearby_not_counted:2},[{tree_id:'s1',distance_m:2,total_value_nzd_y:40,species_common:'Puriri',evidence_tier:'very_likely'},stump,
+    {tree_id:'s2',distance_m:8,total_value_nzd_y:12,species_common:'Oak',evidence_tier:'which_crown'}]);
+  assert.ok(mixed.includes('1 street tree stands within 10 m of the boundary, worth about $40 a year')&&mixed.includes('Council records not counted separately: 2')&&mixed.includes('8 m outside · not counted separately'));
+  assert.ok(!mixed.includes('$12')&&mixed.includes('Street trees just outside'),'a record not counted shows no value, whatever the row carries');
+  assert.ok(!html.includes('data-street-not-counted'),'release 6.3 parcels carry no such count');
+  // Opening one gives the quick panel the tile's own fields and the record's register; test_release_v64.cjs reads the panel.
+  let opened=[];
+  const box={querySelectorAll:q=>q==='[data-property-tree]'?['0','2','3'].map(i=>({dataset:{street:'1',index:i},addEventListener:(t,fn)=>opened.push(fn)})):[]};
+  const seen=[],rec={street_trees:[stump,removed,{tree_id:'akl_tree_crg_xa5543f475a',evidence_tier:'which_crown'},{tree_id:'s4',evidence_tier:'very_likely'}]};
+  P.bind(box,rec,{open:o=>seen.push(o)});opened.forEach(fn=>fn());
+  assert.equal(seen[0].cst,'stump');assert.equal(seen[0].evidence_tier,undefined);assert.equal(seen[1].nc,'which_crown');
+  assert.equal(seen[0].source_primary,'tree_register_points','a June record');assert.equal(seen[1].source_primary,'council_tree_register_geomaps','an October record');
+  assert.equal(seen[2].evidence_tier,'very_likely');assert.equal(seen[2].source_primary,undefined,'any other row as before');
+}
 assert.ok(P.render(null,{pid:'8542463'}).includes('No counted trees'));
 // The tree, crown and parcel tiles carry one credit (web/credits.js) naming the providers in their own words: the
 // Council tree register with its retrieval date, OpenStreetMap (ODbL), LINZ's short form, the 2024 LiDAR licensors
@@ -54,7 +81,8 @@ assert.ok(credit.length<=420,`data credit is ${credit.length} characters`);
 for(const name of ['Auckland Council','tree register','Auckland Transport','retrieved June 2026','Bio Info Team','© OpenStreetMap contributors','ODbL','Sourced from LINZ. CC BY 4.0','Regional Software Holdings Limited','Crown Copyright: Department of Conservation Te Papa Atawhai'])assert.ok(credit.includes(name),name);
 assert.ok(Credits.MAP.data.includes('href="https://www.openstreetmap.org/copyright"'),'the OpenStreetMap credit links its copyright page');
 assert.ok(page.includes('const DATA_CREDIT = ALTOCredits.MAP.data;'),'the map reads the credit from credits.js');
-assert.equal((page.match(/attribution: DATA_CREDIT \}/g)||[]).length,3,'points, crowns and parcels carry the same credit');
+assert.equal((page.match(/attribution: dataCredit \}/g)||[]).length,3,'points, crowns and parcels carry the same credit (the live release\'s, tool 0.2.18)');
+assert.ok(page.includes('let dataCredit = DATA_CREDIT;')&&page.includes('const DATA_CREDIT_SOURCES = ["akl-points", "akl-crowns", "akl-properties"];'),'the release\'s credit replaces it on the same three sources');
 // The property panel names each land dataset as its provider asks, and links Sources and credits.
 for(const name of ['NZ Primary Land Parcels','licensed for reuse under CC BY 4.0','not for defining legal boundaries','Plans and Places, Auckland Council','Crown Copyright: Department of Conservation Te Papa Atawhai','may be out of date','https://www.openstreetmap.org/copyright','./credits.html'])assert.ok(html.includes(name),'property sources: '+name);
 console.log('Property search normalisation, record decoding and panel checks passed.');

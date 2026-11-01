@@ -9,7 +9,8 @@
  *   const rec = await ALTOTreeRecord.load(input, env)    resolve the ID, read the record and its crown's
  *                                                        other records, assemble
  *   ALTOTreeRecord.assemble({...})                       the synchronous core (used by load and tests)
- *   ALTOTreeRecord.fromTile(props, env)                  a record from map-tile properties alone (loaded:false)
+ *   ALTOTreeRecord.fromTile(props, env)                  a record from map-tile properties alone (loaded:false), with the
+ *                                                        lines the tile can say (the Council's status, the counting rule)
  *   await ALTOTreeRecord.enrich(rec, env, {parts, onPart})   network parts: context, history, corrections,
  *                                                        imagery, points, place, photos, field (field measurements)
  *   ALTOTreeRecord.fromMap(rec, {points, parcelId, tileProps})   nearby trees and land type from a map
@@ -354,10 +355,20 @@
       palmDetector:gf?{seen:num(gf.c1_override)===1,setAside:num(gf.guard_v2)===1,score:num(gf.p_palm_det)}:null,
       displayRule:words(gf?.display_reason),structure:gf?.structure_call||null,merged:gf?.merged_call||null};
   }
+  // Release 6.4: the Council's status and the counting rule, which the map tile carries too (cst, nc), so a panel can say them
+  // while the record reads.
+  function statusLines(env,c){
+    const site=env.siteRoot||'.',ncl=notCountedLine(c,site);
+    return [...councilStatusLines(c,site),...(ncl?[ncl]:[])];
+  }
   // Lines under the schedule line on the tree page and the panel, each from the tree's own release data (release 6.3):
   // the height check and the record-and-crown checks. [{key, label, text, tone, href}]
   function releaseLines(env,c){
     const out=[],chk=checksOf(c),site=env.siteRoot||'.';
+    // Release 6.4: the Council's status, the counting rule and the species lines, first; a planting date, in a release that has them (held for release 6.5), with them.
+    out.push(...statusLines(env,c));
+    out.push(...speciesLines(c));
+    const pl=plantingLine(c,site);if(pl)out.push(pl);
     const after=(note,label)=>note?cap(String(note).replace(new RegExp('^'+label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+':\\s*','i'),'')):null;
     if(chk.height)out.push({key:'height_check',label:chk.height.label,tone:'warn',text:after(chk.height.note,chk.height.label)||
       (chk.height.level==='implausible'?'Left out of comparisons, maxima, property tallest tree, estimates and totals.':'Counted in totals; left out of comparisons, maxima and property tallest tree.'),
@@ -394,9 +405,11 @@
   }
   function identity(env,c){
     const s=c.summary,S=dep('ALTOSources'),src=S?.source(s.classification?.primary),gf=c.record?.datasets?.growth_form||null;
+    // A property list's row opens with no owner (property.js), and a tile may lack one: until the record says, the register alone.
+    const ownerUnread=!c.record&&src?.key==='register_other'&&!c.props?.owner_class;
     return {title:s.name.title,latin:s.name.latin,nameKind:s.name.kind,nameNote:s.name.note,nameMulti:!!s.name.multi,recordedAs:s.name.recordedAs||null,
       titleEstimate:!!s.name.titleEstimate,nameCodes:s.name.codes||null,asSupplied:s.name.asSupplied||null,
-      category:s.detection?'LiDAR-detected tree':src?src.label:'Source record',detection:s.detection,
+      category:s.detection?'LiDAR-detected tree':ownerUnread?'Council tree register':src?src.label:'Source record',detection:s.detection,
       growthForm:growthForm(env,s,gf),
       protection:s.status.protected?{label:s.schedule?.label||'Notable tree',kind:s.schedule?.kind||null,name:s.schedule?.name||null,approx:s.schedule?.approx??null,
         objectId:s.schedule?.objectid??null,source:SOURCE.schedule}:null,
@@ -407,6 +420,159 @@
       badges:badges(s),recordCount:s.recordCount,sources:s.sources,recordSources:recordSources(s),
       position:s.position?{lon:s.position.lon,lat:s.position.lat,basis:s.detection?'Detection point':'Recorded position of this record'}:null,
       crownRepresentative:c.record?.datasets?.identity?.current_primary_tree_id||null};
+  }
+
+  // ---------- Auckland Council's tree register, October 2026 (release 6.4; tool 0.2.18) ----------
+  // The October copy of the register (source council_tree_register_geomaps; GeoMaps, retrieved 18 Oct 2026) adds records to
+  // existing trees and new record markers. Its full records carry, as release 6.4 writes them (release_tools/products_v64.py
+  // new_datasets; docs/v64_plan.md 2.1-2.6, 5.2):
+  //   council_register  the Council's fields: sap_id, site, owner, status, status_class, latin_raw, latin_code, common_raw,
+  //                     common_code, accepted_name, accepted_kind, origin, tree_type, planted_on (only when plausible) with
+  //                     planted_date_shown, council_record_updated (its New Zealand date), record_last_edited_utc,
+  //                     record_created_utc, sap_local_board, retrieved, role, role_basis (council_protection_field,
+  //                     council_heritage_field and functional_location are kept, never shown)
+  //   council_pair      on the October record and on the June record it is paired with: june_tree_id, october_record_id,
+  //                     distance_m, species_agree, name_agree (same_species, same_genus, different_genus, not_comparable),
+  //                     june_name_key, council_name_key, council_status, council_status_class, council_owner
+  //   link_v64          how it was placed: outcome (linked_high, linked_medium, needs_review, tree_no_crown, no_tree_found,
+  //                     outside_coverage, position_unusable, paired_june), link_class, seg_key, posterior, margin
+  //   council_licence   its licence, and `note`, the line under the record (plan 5.2; release_tools/v64_licences.py)
+  // and on every record of a tree: council_status (status_v64.DATASET), counting (counted, nc, note) and tree_species (sp,
+  // sp_common, sp_kind, species_source, species_record_id, several_line, june_line, nztr_line, sp_v63). Every field is read
+  // when present; a release without them shows nothing new. Owner and status are the Council's own words; "Council record
+  // updated" is the date the Council last edited the record, never an inspection. (The names of tool 0.2.18's first draft,
+  // parent_site, tree_status_label, name_key, tree_type_label, planted_on_nz, genus_agree and species_v64, are still read.)
+  const OCTOBER='council_tree_register_geomaps',JUNE='tree_register_points';
+  const COUNCIL_RETRIEVED={iso:'2026-10-18',text:'18 Oct 2026'};
+  const OUTCOME={linked_high:'Linked to this crown',linked_medium:'Probable link to this crown',needs_review:'Left between crowns: probably one of the crowns beside it',
+    tree_no_crown:'A tree with no 2024 crown (young or small)',no_tree_found:'No tree found at this position in the 2024 LiDAR survey',outside_coverage:'Outside the 2024 LiDAR survey',
+    position_unusable:'The recorded position cannot be used',paired_june:'Paired with a June 2026 record: evidence on its tree',held:'Held: kept in the database, not mapped'};
+  // Whether a June and an October record name the same species (council_pair: name_agree on accepted names, else species_agree).
+  const AGREE={same_species:'same species',same_genus:'same genus',different_genus:'another genus',different:'another genus'};
+  // A UTC time as its New Zealand date ("4 Mar 2025"); a date alone (2026-10-18) is that date. null when absent or unreadable.
+  function nzDay(utc){
+    if(!utc)return null;const day=/^\d{4}-\d{2}-\d{2}$/.test(String(utc)),t=new Date(day?`${utc}T12:00:00Z`:String(utc));if(Number.isNaN(t.getTime()))return null;
+    const text=t.toLocaleDateString('en-NZ',{day:'numeric',month:'short',year:'numeric',timeZone:day?'UTC':'Pacific/Auckland'}).replace(/\bSept\b/,'Sep');
+    return {iso:day?String(utc):t.toLocaleDateString('en-CA',{timeZone:'Pacific/Auckland'}),text};
+  }
+  const allRecords=c=>{const seen=new Set();return [c.record,...(c.members||[])].filter(r=>r&&r.tree_id&&!seen.has(r.tree_id)&&seen.add(r.tree_id));};
+  const CRG=/^akl_tree_crg_(\d{10}|x[0-9a-f]{10})$/;
+  // The October records a record points to (release 6.4): its June pair's October record (council_pair.october_record_id),
+  // the record that gives the tree its species (tree_species.species_record_id), and each Council status record by its SAP
+  // ID (council_status.sap_id: its record ID is akl_tree_crg_<SAP ID>). Release 6.4 lists a crown's earlier records in
+  // identity.members_json; its October records are found through these, so a tree page reads them with the crown's others.
+  function octoberIds(record){
+    const d=record?.datasets||{},out=[];
+    const add=x=>{const v=said(x);if(v&&CRG.test(v)&&v!==record.tree_id&&!out.includes(v))out.push(v);};
+    add(d.council_pair?.october_record_id);
+    add((d.tree_species||d.species_v64)?.species_record_id);
+    for(const x of d.council_status||[]){const sap=said(x?.sap_id);if(sap&&/^\d{10}$/.test(sap))add(`akl_tree_crg_${sap}`);}
+    return out;
+  }
+  // One October record, as a data sheet: {treeId, self, sap, rows:[{key,label,value,sub}], credit, links, status, owner}.
+  function councilEntry(env,r,c){
+    const d=r.datasets||{},g=d.council_register||null,rec=d.record||{};
+    if(!g&&rec.source_primary!==OCTOBER)return null;
+    const G=g||{},pr=d.council_pair||null,lk=d.link_v64||null,lic=d.council_licence||null,N=dep('ALTOSpeciesNames');
+    const pick=(...v)=>{for(const x of v){const s=said(x);if(s)return s;}return null;};
+    const sap=said(G.sap_id)||(/^akl_tree_crg_(\d{10})$/.exec(r.tree_id)||[])[1]||null;
+    const owner=pick(G.owner,rec.owner_class,rec.owner_raw),status=pick(G.status,G.tree_status_label,G.council_status);
+    const latin=pick(G.latin_raw,rec.species_latin_raw),common=pick(G.common_raw,rec.species_common_raw);
+    const codes=[said(G.latin_code),said(G.common_code)].filter(Boolean);
+    const accepted=pick(G.accepted_name,G.name_key),acceptedKind=pick(G.accepted_kind,G.name_kind);
+    const plantedOn=pick(G.planted_on,G.planted_on_nz),shown=num(G.planted_date_shown)===1&&plantedOn;
+    const type=pick(G.tree_type,G.tree_type_label),origin=pick(G.origin,G.tree_origin_label);
+    const updated=said(G.council_record_updated)||nzDay(G.record_last_edited_utc)?.text||null,retrieved=nzDay(G.retrieved)||COUNCIL_RETRIEVED;
+    const rows=[];
+    const row=(key,label,value,sub=null)=>{if(value!==null&&value!==undefined&&value!=='')rows.push({key,label,value:String(value),sub:sub||null});};
+    row('sap','SAP ID',sap);
+    row('site','Site',pick(G.site,G.parent_site));
+    row('owner','Owner',owner,'The Council’s label');
+    row('status','Status',status,'The Council’s word');
+    row('names','Names as recorded',[latin,common].filter(Boolean).join(' · ')||'species not recorded',codes.length?`Council codes ${codes.join(', ')}`:null);
+    if(accepted&&accepted!==latin)row('accepted','Accepted name',N?N.display(accepted):accepted,acceptedKind==='genus'?'Genus only':null);
+    row('type','Type',type?`Council: ${type}`:null,'As supplied');
+    row('origin','Origin',origin?`Council: ${origin}`:null,'As supplied');
+    if(g)row('planted','Planted',shown?(nzDay(String(plantedOn).slice(0,10))?.text||String(plantedOn)):'planting date not recorded',shown?'The Council’s planting date':null);
+    row('updated','Council record updated',updated);
+    row('retrieved','Retrieved',retrieved.text);
+    if(pr){
+      // The June record by its own ID as the June copy gives it (its source_tree_id, when the page has read it).
+      const jr=allRecords(c).find(x=>x.tree_id===said(pr.june_tree_id))||null;
+      const dist=num(pr.distance_m),june=pick(pr.june_source_tree_id,jr?.datasets?.record?.source_tree_id,pr.june_tree_id);
+      const agree=AGREE[said(pr.name_agree)]||AGREE[said(pr.species_agree)]||(pr.genus_agree===1||pr.genus_agree===true?'same genus':pr.genus_agree===0||pr.genus_agree===false?'another genus':null);
+      row('pair','Paired with',june?`June 2026 record ${june}`:'a June 2026 record',[dist!==null?(dist<0.05?'at the same position':`${nf(dist,1)} m away`):null,agree].filter(Boolean).join('; ')||null);
+    }
+    if(lk?.outcome)row('link','Link to a crown',OUTCOME[lk.outcome]||cap(words(lk.outcome)));
+    const C=dep('ALTOCredits'),ds=C?.dataset?.(OCTOBER)||null;
+    return {treeId:r.tree_id,self:r.tree_id===c.id,sap,owner,status,rows,credit:said(lic?.note)||ds?.text||null,links:ds?.links||[],
+      permission:said(lic?.permission)||null,outcome:lk?.outcome||null};
+  }
+  function councilRecords(env,c){return allRecords(c).map(r=>councilEntry(env,r,c)).filter(Boolean);}
+  // The identifiers list with the October records read for the tree (release 6.4 lists them outside identity.members_json):
+  // each by its SAP ID, named as the Council names it, as tree-summary.js identifiers() names the listed records.
+  function withOctoberIds(ids,c){
+    const T=dep('ALTOTreeSummary'),have=new Set((ids||[]).map(x=>x.tree_id).filter(Boolean));
+    const add=allRecords(c).filter(r=>!have.has(r.tree_id)&&(r.datasets?.record?.source_primary===OCTOBER||r.datasets?.council_register))
+      .map(r=>({tree_id:r.tree_id,source:OCTOBER,source_tree_id:said(r.datasets?.council_register?.sap_id)||said(r.datasets?.record?.source_tree_id)}));
+    if(!add.length||!T?.identifiers)return ids;
+    const extra=T.identifiers({tree_id:c.id,datasets:{}},{},add).filter(x=>x.tree_id&&add.some(a=>a.tree_id===x.tree_id)).map(x=>({...x,self:x.tree_id===c.id}));
+    return [...(ids||[]),...extra];
+  }
+  // The Council's status lines (status_v64: council_status on a June record and its tree), once per October record. The note
+  // is shown whole, as status_v64 words it: it names the register and says which record it is about ("lists this tree as
+  // Removed" for the June record it is paired with; "lists a tree at this crown as Stump" for an October record only linked to
+  // the crown, which never makes the crown a stump). The label names no status for that reason.
+  function councilStatusLines(c,site='.'){
+    const out=[],seen=new Set(),links=[{text:'Release 6.4 methods',href:`${site}/v64-methods.html#council-status`}];
+    for(const r of allRecords(c))for(const x of r.datasets?.council_status||[]){
+      const key=`${x?.sap_id||''}|${x?.note||''}`;if(!x||seen.has(key))continue;seen.add(key);
+      const word=said(x.council_status)||'Removed, Stump or Dead';
+      const text=said(x.note)||[`Auckland Council’s tree register (October 2026) lists a record at this tree as ${word}.`,x.council_record_updated?`Council record updated ${x.council_record_updated}.`:null,said(x.crown_line)].filter(Boolean).join(' ');
+      out.push({key:'council_status',label:'Council status',tone:'warn',text,links});
+    }
+    // The map marker carries cst (no Live register record on the tree) while no council_status row has been read: the tile's
+    // word, about a tree here (the tile does not say which record).
+    const F=dep('ALTOFields'),cst=F?.councilStatus(c.props||{});
+    if(!out.length&&cst)out.push({key:'council_status',label:'Council status',tone:'warn',text:`Auckland Council’s tree register (October 2026) lists a tree here as ${F.CST_WORDS[cst]}.`,links});
+    return out;
+  }
+  // Not counted as a separate tree (release 6.4 counting rule): the full record's counting dataset, else the map tile's nc.
+  function notCountedLine(c,site='.'){
+    const F=dep('ALTOFields'),cnt=c.record?.datasets?.counting||null,nc=F?.notCounted({nc:cnt?.nc??c.props?.nc})||null;
+    if(!nc)return null;
+    return {key:'not_counted',label:'Not counted as a separate tree',tone:'warn',text:cap(F.NC_WORDS[nc])+'. It keeps its number and records, and is reported in a separate count.',
+      links:[{text:'Counting rule',href:`${site}/v64-methods.html#counting`}]};
+  }
+  // The tree's species decision of release 6.4 (tree_species, on every record of the tree; the first draft's species_v64).
+  function treeSpecies(c){
+    const rep=(c.members||[]).find(m=>m?.tree_id&&m.tree_id===c.record?.datasets?.identity?.current_primary_tree_id)||null;
+    return c.record?.datasets?.tree_species||c.record?.datasets?.species_v64||rep?.datasets?.tree_species||rep?.datasets?.species_v64||null;
+  }
+  // The NZ Tree Register's records named by the tree's species decision: AR/ codes in the record that gives the species
+  // (nz_tree_register:AR/0811), in nztr_ids when published, and in the line. Each links to its record on the Register.
+  const NZTR_CREDIT='New Zealand Tree Register, New Zealand Notable Trees Trust';
+  function nztrLinks(sv){
+    const C=dep('ALTOCredits'),recs=C?.registerRecords?C.registerRecords(sv.species_source==='nz_tree_register'?sv.species_record_id||'':'',sv.nztr_ids||'',sv.nztr_line||''):[];
+    return recs.length?recs.map(z=>({text:`Register record ${z.code}`,href:z.href})):[{text:'New Zealand Tree Register',href:C?.URLS?.nzTreeRegister||'https://www.treeregister.nz/'}];
+  }
+  // The tree's species lines (tree_species): several species recorded, the June 2026 name, the NZ Tree Register's name, and
+  // the Register's credit where its name is the tree's species.
+  function speciesLines(c){
+    const sv=treeSpecies(c);if(!sv)return [];
+    const out=[];
+    const split=(line,key)=>{const t=said(line);if(!t)return;const i=t.indexOf(': ');out.push(i>0?{key,label:t.slice(0,i),tone:null,text:t.slice(i+2)}:{key,label:t,tone:null,text:null});};
+    split(sv.several_line,'several_species');
+    split(sv.june_line,'june_name');
+    if(said(sv.nztr_line))out.push({key:'nztr_name',label:said(sv.nztr_line),tone:null,text:NZTR_CREDIT,links:nztrLinks(sv)});
+    else if(sv.species_source==='nz_tree_register'&&said(sv.sp))out.push({key:'nztr_species',label:'Species from the NZ Tree Register',tone:null,text:NZTR_CREDIT,links:nztrLinks(sv)});
+    return out;
+  }
+  // Planting dates from the aerial photographs (held for release 6.5, not in release 6.4; derived product tree_planting): one line, only for a tree the
+  // photographs show arriving after 2000. Nothing for any other tree, and a Council planting date stays its own row.
+  function plantingLine(c,site='.'){
+    const p=c.planting;if(!p||p.status!=='ready')return null;
+    return {key:'planting',label:p.label,tone:null,text:p.text,links:[{text:'Method',href:`${site}/v64-methods.html#planting-dates`}]};
   }
 
   // ---------- release cautions (tool 0.2.9) ----------
@@ -423,14 +589,23 @@
   const HEIGHT_CHECK_TEXT='height to check (height check): left out of rankings and maxima';
   // The record's height check (the crown's, held by its map marker) and every record-and-crown check on this crown that
   // fired: {height:{level,label,note}|null, links:[{level,label,note,treeId,self}]}.
+  // Release 6.4 re-ran some checks (dataset checks_v64, products_v64.py: rows only where the result changed; check "height" on
+  // every record of its tree, "link" on the record it checks). Where a record carries one, its level replaces height_check's
+  // or link_check's (release 6.3's rows, kept as published), a cleared check included, so the page agrees with the tile's
+  // hchk and lchk (P7 Q6).
+  function rerun(r,kind){
+    const rows=r?.datasets?.checks_v64;
+    return (Array.isArray(rows)?rows:rows?[rows]:[]).find(x=>x&&x.check===kind)||null;
+  }
   function checksOf(c){
     const d=c.record?.datasets||{},p=c.props||{},rep=(c.members||[]).find(m=>m?.tree_id&&m.tree_id===d.identity?.current_primary_tree_id)||null;
-    const hc=d.height_check||rep?.datasets?.height_check||null,FD=dep('ALTOFields');
-    const level=hc?.level==='implausible'||hc?.level==='check'?hc.level:FD?.heightCheck(p)||null;
+    const h64=rerun(c.record,'height')||rerun(rep,'height');
+    const hc=h64||d.height_check||rep?.datasets?.height_check||null,FD=dep('ALTOFields');
+    const level=hc?.level==='implausible'||hc?.level==='check'?hc.level:h64?null:FD?.heightCheck(p)||null;
     const height=level?{level,label:level==='implausible'?'Height not plausible':'Height to check',note:hc?.note||null,rules:hc?.rules||null}:null;
     const links=[];
     for(const r of [c.record,...(c.members||[])]){
-      const lc=r?.datasets?.link_check;if(!lc||!['check','likely_different'].includes(lc.level))continue;
+      const lc=rerun(r,'link')||r?.datasets?.link_check;if(!lc||!['check','likely_different'].includes(lc.level))continue;
       if(links.some(x=>x.treeId===r.tree_id))continue;
       links.push({level:lc.level,label:lc.level==='likely_different'?'Record and crown may be different trees':'Record and crown to check',note:lc.note||null,treeId:r.tree_id,self:r===c.record});
     }
@@ -460,7 +635,7 @@
   }
   // The class of the page's own growth form (or recorded species, through the benefit class), for comparison with the
   // class a stored value was computed for.
-  const GF_CLASS=k=>!k?null:/^evergreen/.test(k)?'evergreen_broadleaf':/^deciduous/.test(k)?'deciduous_broadleaf':/conifer/.test(k)?'conifer':/palm|fern/.test(k)?'palm_other':null;
+  const GF_CLASS=k=>!k?null:/^evergreen/.test(k)?'evergreen_broadleaf':/^deciduous/.test(k)?'deciduous_broadleaf':/conifer/.test(k)?'conifer':/palm|fern|cabbage/.test(k)?'palm_other':null;
   const releaseNum=env=>String(env.releaseLabel||'').replace(/^v/,'')||null;
   const notComputed=env=>`Range not computed in release ${releaseNum(env)||'this release'}`;
   // The setting a stored estimate was computed for: {cls, words, ref, rate, differs}.
@@ -847,8 +1022,9 @@
   function species(env,c){
     const d=c.record?.datasets||{},rec=d.record||{},sp=d.species||{},pred=d.predictions,s=c.summary,S=dep('ALTOSources');
     return {recorded:{name:s.name.kind==='recorded'?{common:s.name.title,latin:s.name.latin,latinAsSupplied:s.name.latinAsSupplied||null}:null,
-        asSupplied:[rec.species_common_raw,rec.species_latin_raw].filter(Boolean).join(' · ')||null,
-        source:S?S.dataset(rec.source_primary).name:words(rec.source_primary),basis:speciesBasis(rec.species_confidence),
+        asSupplied:s.name.speciesSource?null:[rec.species_common_raw,rec.species_latin_raw].filter(Boolean).join(' · ')||null,
+        // Release 6.4: the source that names the tree's species (tree_species), where it is another record than this one.
+        source:s.name.speciesSource?String(s.name.note||'').replace(/^Recorded by /,''):S?S.dataset(rec.source_primary).name:words(rec.source_primary),basis:s.name.speciesSource?null:speciesBasis(rec.species_confidence),
         classFromName:sp.growth_form_confidence==='known'?{class:words(sp.growth_form),basis:sp.growth_form_source?`i-Tree match: ${words(String(sp.growth_form_source).replace('itree_',''))}`:null}:null},
       growthForm:identity(env,c).growthForm,
       growthFormStatus:d.growth_form?'scored':!dep('ALTOGrowthForm')?.shipped?.(env.metadata)?'not_in_release':'not_scored',
@@ -1008,7 +1184,7 @@
   // methods pages and the changelog give it). A record carries what each release left on it.
   const RELEASES=[{key:'v4',label:'4',date:'2026-09-18'},{key:'v5',label:'5',date:'2026-09-23'},{key:'v5.1',label:'5.1',date:'2026-10-08'},
     {key:'v5.2',label:'5.2',date:'2026-10-10'},{key:'v6',label:'6',date:'2026-10-12'},{key:'v6.1',label:'6.1',date:'2026-10-13'},{key:'v6.2',label:'6.2',date:'2026-10-13'},
-    {key:'v6.3',label:'6.3',date:'2026-10-17'}];
+    {key:'v6.3',label:'6.3',date:'2026-10-17'},{key:'v6.4',label:'6.4',date:'2026-10-19'}];
   const relOrder=key=>RELEASES.findIndex(x=>x.key===key);
   const relDate=key=>{const r=RELEASES.find(x=>x.key===key);return r?dated(r.date):null;};
   // "reviewer correction v61" -> "reviewer correction release 6.1": releases are named in words.
@@ -1179,6 +1355,7 @@
       context:{status:'pending',scopes:[]},history:{status:'pending',releases:[]},corrections:{status:'pending',items:[]},
       imagery:{status:'pending'},place:{status:'pending'},nearby:{status:'pending',trees:[]},photos:{status:'pending',visits:[]},scenario:{status:'pending'},
       inat:{status:'pending',records:[]},streetview:{status:'pending'},field:{status:'pending',updated:null,entries:[]},
+      planting:{status:'pending'},council:[],
       know:know(E,c,number),kauri:isKauri(c),release63:!!summary.release63,lines:[],provenance:[]};
     rec.maximaBlocked=maximaBlocked(c);
     Object.defineProperty(rec,'_ctx',{value:c,enumerable:false,writable:true});
@@ -1189,13 +1366,13 @@
     if(record){
       // The crown's own measures first; extras() adds the dripline radius (equal-area until a page has the outline) and,
       // for a scheduled tree, the protected root zone, so every surface that shows the record has them.
-      rec.measures=measures(E,c);rec.measureOrder=Object.keys(rec.measures);extras(rec);rec.lines=releaseLines(E,c);
+      rec.measures=measures(E,c);rec.measureOrder=Object.keys(rec.measures);extras(rec);rec.lines=releaseLines(E,c);rec.council=councilRecords(E,c);rec.identifiers=withOctoberIds(rec.identifiers,c);
       rec.records=records(E,c);rec.moreRecords=Math.max(0,(memberCount??members.length)-members.length);
       rec.bySource=bySource(E,c);rec.outline=outline(E,c);rec.lidar=lidar(E,c);rec.species=species(E,c);
       rec.surveys=surveys(E,c);rec.surveyChange=surveyChange(E,c);rec.setting=setting(E,c);rec.benefits=benefits(E,c);rec.lifeStage=lifeStage(E,c);rec.replacement=replacement(E,c);rec.roots=roots(E,c);
       rec.history={status:'ready',source:'record',releases:historyFromRecord(E,c),lineage:null,note:null};
       rec.corrections={status:'pending',items:reviewsFromRecord(E,c),receipt:null};
-    }
+    }else rec.lines=statusLines(E,c);
     rec.provenance=collectProvenance(rec);
     return rec;
   }
@@ -1246,17 +1423,16 @@
   // in the manifest of this tool's derived folder for the release (<derivedBase>/manifest.json), so a
   // page asks only for files that exist. Every derived file states the release it was built for.
   const DERIVED={comparisons:{key:'tree_context'},history:{key:'tree_history'},points:{key:'tree_points'},corrections:{key:'corrections_applied'},
-    inat:{key:'tree_inat'},streetview:{key:'tree_streetview'}};
+    inat:{key:'tree_inat'},streetview:{key:'tree_streetview'},planting:{key:'planting',also:['tree_planting']}};
   const pathOf=x=>String(typeof x==='string'?x:x?.path||'').replace(/^\.?\//,'');
   async function manifest(env){
     try{return await cached(`${env.derivedBase}/manifest.json?v=${encodeURIComponent(env.derivedVersion||env.version)}`,{optional:true});}catch{return null;}
   }
   async function derivedUrls(env,name){
-    const key=DERIVED[name].key,out=[];
-    const listed=env.metadata?.derived_products?.[key];
-    if(listed)out.push(`${env.siteRoot}/${pathOf(listed)}`);
-    const mf=await manifest(env),own=mf?.products?.[key];
-    if(own)out.push(`${env.derivedBase}/${pathOf(own)}`);
+    const keys=[DERIVED[name].key,...(DERIVED[name].also||[])],out=[];
+    for(const key of keys){const listed=env.metadata?.derived_products?.[key];if(listed)out.push(`${env.siteRoot}/${pathOf(listed)}`);}
+    const mf=await manifest(env);
+    for(const key of keys){const own=mf?.products?.[key];if(own)out.push(`${env.derivedBase}/${pathOf(own)}`);}
     return [...new Set(out)];
   }
   async function derived(env,name){
@@ -1630,7 +1806,38 @@
     rec.place={...(rec.place||{}),parcel:out};rec.provenance=collectProvenance(rec);return out;
   }
   const inited=new WeakSet();
-  const PARTS={context,history,corrections,points,imagery,place,photos,scenario,inat,streetview,field};
+  // Planting dates from the aerial photographs (held for release 6.5, not in release 6.4; release_tools/derived_v64.py stage tool_derived): derived
+  // product `planting` (planting_v1/index.json: schema alto.tree-planting/1, path and shards, and `basis`, the method of each
+  // basis key with its line and the photo surveys of each year), read by tree number like tree_inat. An entry is
+  // {planted_about, first_seen, absent_in, basis} (basis "aerial_photos"; first_seen and absent_in are photo years), or
+  // [planted_about, first_seen, absent_in]. Only trees the photographs show arriving after 2000 have one (plan scope 13); a
+  // tree without one shows nothing. (Tool 0.2.18's first draft read the key tree_planting; it is still read.)
+  // The method is the index's own text (basis.<key>.text: derived_v64's planting_method, with the run's lags and test numbers);
+  // this sentence only stands in when no index names one (an entry read without its index).
+  const PLANTING_METHOD='Young-tree model (machine learning) on the colour aerial photos from 2000 on, with the 2016 LiDAR height (under 4 m then)';
+  const PLANTING_LINE='Planted about {planted_about} (±5 years), from aerial photos';
+  function plantingOf(entry,idx){
+    const e=Array.isArray(entry)?{planted_about:entry[0],first_seen:entry[1],absent_in:entry[2]}:entry||{};
+    const year=num(e.planted_about);
+    if(year===null||year<2000)return {status:'none'};
+    const b=said(e.basis),how=b&&idx?.basis&&typeof idx.basis==='object'?idx.basis[b]||null:null;
+    const first=said(String(e.first_seen??''))||null,absent=said(String(e.absent_in??''))||null;
+    // The photo surveys of a year, as Sources and credits names them (the index's basis photos).
+    const surveys=y=>{const v=how?.photos?.[y];return Array.isArray(v)&&v.length?v.join('; '):null;};
+    const part=(words,y)=>y?`${words} ${y} photos${surveys(y)?`: ${surveys(y)}`:''}.`:null;
+    const method=(said(how?.text)||(b&&!how&&b!=='aerial_photos'?b:PLANTING_METHOD)).replace(/\.\s*$/,'');
+    const label=String(said(how?.line)||PLANTING_LINE).replace('{planted_about}',String(Math.round(year)));
+    return {status:'ready',year:Math.round(year),firstSeen:first,absentIn:absent,basis:b||null,label,
+      text:[part('First in the',first),part('Not in the',absent),`${method}.`].filter(Boolean).join(' ')};
+  }
+  async function planting(rec,env){
+    const r=await byNumber(env,'planting',rec.number);
+    if(r.status!=='ready')return {status:r.status};
+    const out=plantingOf(r.entry,r.index);
+    const c=rec._ctx;if(c&&out.status==='ready'){c.planting=out;rec.lines=releaseLines(env,c);}
+    return out;
+  }
+  const PARTS={context,history,corrections,points,imagery,place,photos,scenario,inat,streetview,field,planting};
   async function enrich(rec,env={},{parts=Object.keys(PARTS).filter(p=>p!=='scenario'),onPart=null}={}){
     const E=envOf(env,env.metadata||rec._env?.metadata||null);
     const Gr=dep('ALTOGround');if(Gr?.init&&!inited.has(Gr)){inited.add(Gr);Gr.init({kyteBase:E.kyteBase,dataBase:E.dataBase,version:E.version});}
@@ -1688,25 +1895,36 @@
     const {schema,record}=loaded;
     // The crown's other records; its map marker first (it holds the crown's estimates when this record does not).
     const repId=record.datasets.identity?.current_primary_tree_id;
-    const ids=[...new Set([repId,...(parse(record.datasets.identity?.members_json)||[]).map(x=>x.tree_id)])].filter(x=>x&&x!==record.tree_id);
+    // Release 6.4: the October records this record points to (octoberIds) join the list after the crown's listed records.
+    const ids=[...new Set([repId,...(parse(record.datasets.identity?.members_json)||[]).map(x=>x.tree_id),...octoberIds(record)])].filter(x=>x&&x!==record.tree_id);
     if(later&&ids.length&&maxMembers>0){
       const rec=assemble({id:record.tree_id,record,schema,members:[],memberCount:ids.length,metadata:E.metadata,resolved,env:E});
       rec.membersPending=true;
       Object.defineProperty(rec,'_memberIds',{value:{ids,maxMembers},enumerable:false,writable:true,configurable:true});
       return rec;
     }
-    const got=await Promise.allSettled(ids.slice(0,maxMembers).map(x=>TD.load(E.dataBase,E.version,x).then(r=>r.record)));
-    const members=got.filter(x=>x.status==='fulfilled').map(x=>x.value);
+    const members=await readMembers(E,TD,record,ids,maxMembers);
     const rec=assemble({id:record.tree_id,record,schema,members,memberCount:ids.length,metadata:E.metadata,resolved,env:E});
     return rec;
+  }
+  // The crown's other records (each one bucket), then the October records those point to that are not read yet (release 6.4:
+  // a June record's October pair when the June record is not the one the tree number opens), within maxMembers. ids grows
+  // in place, so the count of records not read includes them.
+  async function readMembers(E,TD,record,ids,maxMembers){
+    const read=async list=>(await Promise.allSettled(list.map(x=>TD.load(E.dataBase,E.version,x).then(r=>r.record)))).filter(x=>x.status==='fulfilled').map(x=>x.value);
+    const members=await read(ids.slice(0,maxMembers));
+    const more=[...new Set(members.flatMap(m=>octoberIds(m)))].filter(x=>x!==record.tree_id&&!ids.includes(x));
+    if(more.length){ids.push(...more);const room=Math.max(0,maxMembers-members.length);if(room)members.push(...await read(more.slice(0,room)));}
+    return members;
   }
   // The crown's other records for a tree loaded with later: true: the record list and the count of records not read.
   async function loadMembers(rec){
     const c=rec?._ctx,E=rec?._env,TD=dep('ALTOTreeDetails'),m=rec?._memberIds;
     if(!c||!m||!TD){if(rec)rec.membersPending=false;return rec;}
-    const got=await Promise.allSettled(m.ids.slice(0,m.maxMembers).map(x=>TD.load(E.dataBase,E.version,x).then(r=>r.record)));
-    c.members=got.filter(x=>x.status==='fulfilled').map(x=>x.value);
+    c.members=await readMembers(E,TD,c.record,m.ids,m.maxMembers);
     rec.records=records(E,c);rec.moreRecords=Math.max(0,m.ids.length-c.members.length);rec.membersPending=false;
+    // Release 6.4: the crown's October records and the Council's status labels may be on the records read now.
+    rec.council=councilRecords(E,c);rec.lines=releaseLines(E,c);rec.identifiers=withOctoberIds(rec.identifiers,c);
     return rec;
   }
   // A plain copy for download or inspection (no internal fields).
@@ -1715,7 +1933,7 @@
   const api={SCHEMA,SOURCE,SURVEY_2024,METHODS,RELEASES,MIN_STREET_N,scheduleWords,otherRules,decodePoints,loadPoints,load,loadMembers,assemble,fromTile,enrich,fromMap,parcel:(rec,env,pid)=>parcel(rec,envOf(env,env.metadata||rec._env?.metadata||null),pid),setLive,toJSON,percentile,exact,tileOf,fnvShard,methodRef:(m,env={})=>methodRef(envOf(env),m),envOf,
     TALL_M,TALL_TEXT,HEIGHT_IMPLAUSIBLE_TEXT,HEIGHT_CHECK_TEXT,checksOf,releaseLines,maximaBlocked,MERGE_CAP_M2,NEAR_CAP_M2,NEAR_CAP_TEXT,SMALL_BIAS_TEXT,HEIGHT_DEF,NO_CHANGE_M,isTall,extras,modelOf:(env,component,id)=>modelOf(envOf(env),component,id),
     relWords,recite,problemHref,photoHref,KAURI_PHOTO,COORD_DP,coordText,mapLinks,location,nearLine,nztm,fromNztm,
-    FIELD_PATH,fieldFile:(env={})=>fieldFile(envOf(env,env.metadata||null)),fieldTrunk,_internal:{receiptItems,historyFromRecord,completeRows,rankEntry,irrEntry,derivedUrls,trunk,rpaRadius,RPA_FACTOR,RPA_AREA_CAP_M2,rateClass,farthest,farthestFromTop,crownTop,nztm,inOutline,outlineCentre,clearCache:()=>cache.clear(),clearField:()=>{fieldRead=null;fieldNow=null;},fieldEntries,dayRange,trunkModels}};
+    FIELD_PATH,fieldFile:(env={})=>fieldFile(envOf(env,env.metadata||null)),fieldTrunk,octoberIds,plantingOf,_internal:{receiptItems,historyFromRecord,completeRows,rankEntry,irrEntry,derivedUrls,trunk,rpaRadius,RPA_FACTOR,RPA_AREA_CAP_M2,rateClass,farthest,farthestFromTop,crownTop,nztm,inOutline,outlineCentre,clearCache:()=>cache.clear(),clearField:()=>{fieldRead=null;fieldNow=null;},fieldEntries,dayRange,trunkModels}};
   root.ALTOTreeRecord=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis==='undefined'?window:globalThis);

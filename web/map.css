@@ -367,6 +367,10 @@
 #explorer.lp #statusToggles .legend-row { color: var(--color-text); }
 #explorer.lp #statusToggles .legend-row[aria-pressed="true"] { background: rgb(176 46 111 / 9%); font-weight: 600; }
 #explorer.lp #statusToggles .legend-row[aria-pressed="true"] .dot-ring { background: rgb(176 46 111 / 30%) !important; }
+/* Release 6.4 status rows: their dots are the map's marks (a hollow marker in a dashed ring; a faded marker with an outline). */
+#explorer.lp .legend-row .dot-status-ring { width: 8px; height: 8px; background: var(--color-text-muted) !important; box-shadow: inset 0 0 0 1.5px var(--neutral-700); outline: 1.5px dashed var(--neutral-700); outline-offset: 2px; }
+#explorer.lp .legend-row .dot-faded { background: color-mix(in srgb, var(--color-text-muted) 42%, var(--color-surface)) !important; box-shadow: inset 0 0 0 1.5px var(--neutral-700); }
+#explorer.lp #statusToggles .legend-row[aria-pressed="true"] .dot-status-ring, #explorer.lp #statusToggles .legend-row[aria-pressed="true"] .dot-faded { box-shadow: inset 0 0 0 2.5px var(--neutral-700); }
 
 /* Switch rows (checkboxes): the box takes the marker column, so labels align with option rows. */
 #explorer.lp .lp-check, #explorer.lp .toggle-list .check { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: center; gap: var(--space-2); min-height: var(--control-sm); margin: 0; padding: var(--space-1) var(--space-2); border: 0; border-radius: 6px; color: var(--color-text); font: 400 var(--fs-sm)/var(--lh-sm) var(--font-sans); text-transform: none; letter-spacing: 0; cursor: pointer; }
@@ -426,9 +430,11 @@
   #explorer.lp .segmented button { min-height: 40px; }
 }
 
-/* Short screens: the whole panel scrolls and the drawer buttons stay in reach. */
-@media (max-height: 700px) and (min-width: 761px) {
-  #explorer.lp { overflow-y: auto; overscroll-behavior: contain; }
+/* Laptop screens and shorter: the whole panel scrolls and the drawer buttons stay in reach, so an open drawer has the panel's
+   height (setDrawer in map-app.js) and not what the header, search, summary and colour leave it: 142 px at 1366×768. */
+@media (max-height: 1000px) and (min-width: 761px) {
+  /* The scroll padding keeps a control brought into view (keyboard, a chip) clear of the two sticky bars. */
+  #explorer.lp { overflow-y: auto; overscroll-behavior: contain; scroll-padding: calc(var(--control-md) + var(--space-2)) 0 72px; }
   #explorer.lp .lp-body { flex: none; overflow: visible; }
   #explorer.lp .lp-drawers { position: sticky; top: 0; z-index: 2; }
   #explorer.lp .panel-foot { position: sticky; bottom: 0; background: var(--color-surface); }
@@ -468,6 +474,10 @@
 .sw-ringed-dot { width: 13px; height: 13px; border-radius: 50%; background: var(--sw); box-shadow: inset 0 0 0 1px var(--color-surface), 0 0 0 2px var(--color-protected); margin: 1px; }
 .sw-hollow { width: 11px; height: 11px; border-radius: 50%; background: var(--color-surface); border: 2px solid var(--sw); }
 .sw-dashed-ring { width: 8px; height: 8px; border-radius: 50%; background: var(--sw); outline: 1.5px dashed var(--neutral-700); outline-offset: 2px; }
+/* Release 6.4: a dashed ring round the marker (Council status; the grey stands for the tree's colour) and a faded marker with a
+   dark outline (not counted). */
+.sw-status-ring { width: 8px; height: 8px; border-radius: 50%; background: var(--color-text-muted); border: 1.5px solid var(--sw); outline: 1.5px dashed var(--neutral-700); outline-offset: 2px; }
+.sw-faded { width: 10px; height: 10px; border-radius: 50%; background: color-mix(in srgb, var(--color-text-muted) 42%, var(--color-surface)); border: 1.5px solid var(--sw); }
 .sw-line { width: 16px; height: 0; border-top: 2px solid var(--sw); }
 .sw-dashed-line { width: 16px; height: 0; border-top: 2px dashed var(--sw); }
 .sw-fill { width: 16px; height: 11px; border-radius: 3px; background: color-mix(in srgb, var(--sw) 55%, #fff); box-shadow: inset 0 0 0 1px var(--sw); }

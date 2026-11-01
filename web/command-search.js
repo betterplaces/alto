@@ -56,12 +56,12 @@
     const n=m?Number(m[1]):NaN;
     return Number.isFinite(n)&&n>=2&&n<=60?n:null;
   }
-  const GROUP_ORDER=['Tree','Presets','Filters','Map','Species','Places','Combined','Streets','Addresses','Examples'];
+  const GROUP_ORDER=['Tree','Presets','Filters','Map','Species','Places','Combined','Streets','Groups','Addresses','Examples'];
   // Until a place index ships, the search says what it cannot find.
   const NO_MATCH='No match. Suburbs, parks and schools are not searchable yet. Try a street address, a tree number, a species or a local board.';
   /* Rank items for a query.
      ctx.items(intent) -> [{id, group, label, words[], meta, run(intent), boost}]  (presets, filters, map commands)
-     ctx.species() -> [[name, count]]; ctx.places() -> [{name, words[], run()}]
+     ctx.species() -> [[name, count]]; ctx.places() -> [{name, words[], run()}]; ctx.groups() -> the Notable Group of Trees areas
      ctx.height(n) -> item or null; ctx.treeId(text) -> item or null; ctx.combine(item, place) -> item */
   function suggest(text,ctx,limit=10){
     const raw=String(text??'').trim();
@@ -76,6 +76,7 @@
     let sp=(ctx.species?.()||[]).filter(([name])=>!/[,;]|\s&\s/.test(name)).map(([name,count,names])=>({id:'species:'+name,group:'Species',label:name,count,names,score:spScore(tokens,name,count)})).filter(it=>it.score>=50);
     if(sp.some(it=>it.score>=100))sp=sp.filter(it=>it.score>=100||(it.count||0)>=10);// an exact name: keep the rare variants out of the way
     const pl=(ctx.places?.()||[]).map(p=>({...p,group:'Places',score:itemScore(tokens,p)})).filter(it=>it.score>=55);
+    const gr=(ctx.groups?.()||[]).map(g=>({...g,group:'Groups',score:itemScore(tokens,g)})).filter(it=>it.score>=55);
     const split=splitPlace(raw);
     if(split&&ctx.combine){
       const place=(ctx.places?.()||[]).map(p=>({p,s:itemScore(words(split.right).filter(w=>!STOP.has(w)),p)})).filter(x=>x.s>=70).sort((a,b)=>b.s-a.s)[0];
@@ -88,9 +89,9 @@
       }
     }
     if(ctx.speciesItem)for(const s of sp)Object.assign(s,ctx.speciesItem(s.label,s.count,s.names));
-    const all=[...out,...base,...sp,...pl];
+    const all=[...out,...base,...sp,...pl,...gr];
     // Best items first; at most a few per group; groups in the order of their best item.
-    const per={Tree:1,Presets:3,Filters:4,Map:4,Species:3,Places:3,Combined:3,Streets:3,Addresses:5};
+    const per={Tree:1,Presets:3,Filters:4,Map:4,Species:3,Places:3,Combined:3,Streets:3,Groups:3,Addresses:5};
     all.sort((a,b)=>b.score-a.score||String(a.label).localeCompare(String(b.label)));
     const seen=new Set(),kept=[],count={};
     for(const it of all){if(seen.has(it.id))continue;seen.add(it.id);count[it.group]=(count[it.group]||0)+1;if(count[it.group]>(per[it.group]||4))continue;kept.push(it);if(kept.length>=limit)break;}
@@ -102,7 +103,7 @@
     for(const it of items){if(!g.has(it.group))g.set(it.group,{name:it.group,best:-1,items:[]});const x=g.get(it.group);x.items.push(it);x.best=Math.max(x.best,it.score??0);}
     return [...g.values()].sort((a,b)=>b.best-a.best||GROUP_ORDER.indexOf(a.name)-GROUP_ORDER.indexOf(b.name));
   }
-  const LABEL={Tree:'Tree',Presets:'Presets',Filters:'Filters',Map:'Map',Species:'Species',Places:'Local boards',Combined:'Filter and place',Streets:'Streets',Addresses:'Addresses',Examples:'Try'};
+  const LABEL={Tree:'Tree',Presets:'Presets',Filters:'Filters',Map:'Map',Species:'Species',Places:'Local boards',Combined:'Filter and place',Streets:'Streets',Groups:'Notable groups',Addresses:'Addresses',Examples:'Try'};
   // The label with the typed words marked (macron-insensitive).
   function mark(label,text){
     const q=words(text).filter(w=>!STOP.has(w)&&!INTENT[w]);
@@ -122,6 +123,44 @@
     let html='',open=false;
     chars.forEach((c,x)=>{if(on[x]&&!open){html+='<mark>';open=true;}if(!on[x]&&open){html+='</mark>';open=false;}html+=esc(c);});
     return html+(open?'</mark>':'');
+  }
+
+  // ---------- a Notable Group of Trees area beside a street ----------
+  // The Council names a group by its trees ("Pohutukawa, tree fern"), so a street's search finds the areas beside it from
+  // the two positions alone. A local flat projection serves: the distances asked about are short, and said to the nearest 10 m.
+  const outer=g=>g?.type==='Polygon'?[g.coordinates[0]]:g?.type==='MultiPolygon'?g.coordinates.map(p=>p[0]):[];
+  const inRing=(x,y,ring)=>{let hit=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)hit=!hit;}return hit;};
+  // Metres from the nearest of points [[lon,lat],…] to the area's edge; 0 for a point inside it; null with no points or no area.
+  function metresToArea(points,geometry){
+    const rings=outer(geometry);if(!points?.length||!rings.length)return null;
+    const k=Math.cos(rings[0][0][1]*Math.PI/180)*111320,m=110540;
+    let best=Infinity;
+    for(const [x,y] of points)for(const ring of rings){
+      if(inRing(x,y,ring))return 0;
+      for(let i=0;i+1<ring.length;i++){
+        const ax=(ring[i][0]-x)*k,ay=(ring[i][1]-y)*m,bx=(ring[i+1][0]-x)*k,by=(ring[i+1][1]-y)*m,dx=bx-ax,dy=by-ay,len=dx*dx+dy*dy;
+        const t=len?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/len)):0;
+        best=Math.min(best,Math.hypot(ax+t*dx,ay+t*dy));
+      }
+    }
+    return Number.isFinite(best)?best:null;
+  }
+  // Where a popup for the area stands: its bounding box's centre, or, on a curved area that misses it, the nearest point of the edge.
+  function pointInArea(geometry){
+    const ring=outer(geometry)[0];if(!ring?.length)return null;
+    const xs=ring.map(p=>p[0]),ys=ring.map(p=>p[1]),c=[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2];
+    if(inRing(c[0],c[1],ring))return c;
+    return ring.reduce((a,p)=>Math.hypot(p[0]-c[0],p[1]-c[1])<Math.hypot(a[0]-c[0],a[1]-c[1])?p:a).slice(0,2);
+  }
+
+  // The rows a street gives way to. A Notable group is not one of them: the Council names a group by its trees, so "Puriri"
+  // or "Grove" is a group's name and a street's too, and the group's row is no answer to the street.
+  const answers=items=>items.filter(it=>it.group!=='Groups');
+  // Whether a text is worth a read of the address index: a house number always is; a word of under four letters, or a text
+  // two commands or species already answer, is not.
+  function wantsAddresses(text,items){
+    const t=String(text??'').trim();
+    return /^(unit|flat|apt)?\s*\d/i.test(t)||(t.length>=4&&answers(items).filter(it=>(it.score||0)>=80).length<2);
   }
 
   /* The combobox. opts: input, list, status (visible line), live (screen-reader count), ctx (above),
@@ -162,13 +201,14 @@
     function compute(){
       const text=input.value,id=++seq;
       items=suggest(text,ctx);
-      const empty=!text.trim();
+      const empty=!text.trim(),lookup=!empty&&opts.addresses&&/[a-z]{2}/i.test(text),first=firstIndex();
       active=-1;
       render(text,empty?ctx.exampleNote?.():(!items.length?'Searching…':null));
-      setActive(empty?-1:firstIndex());
+      // A Notable group at the head of the list takes the default only once the streets have answered.
+      setActive(empty||(lookup&&items[first]?.group==='Groups')?-1:first);
       // Addresses: the release's address index, after a short pause in typing.
       clearTimeout(addrTimer);
-      if(empty||!opts.addresses||!/[a-z]{2}/i.test(text))return finish(text,id);
+      if(!lookup)return finish(text,id);
       addrTimer=setTimeout(async()=>{
         let rows=[];
         try{rows=await opts.addresses(text,items.slice());}catch{rows=null;}
@@ -177,7 +217,7 @@
         if(rows===null){say('Not loaded: the address index. Try again in a moment.');}
         else if(rows.length){
           const lead=/^\s*(unit|flat|apt)?\s*\d/i.test(text);
-          const best=items.length?Math.max(...items.map(x=>x.score||0)):0;
+          const best=Math.max(0,...answers(items).map(x=>x.score||0));
           rows.forEach((r,k)=>items.push({...r,group:r.group||'Addresses',score:r.group==='Streets'?(best>=80?Math.min(best-1,70):110)-k:lead?130-k:Math.min(best-1,60)-k}));
           items=items.sort((a,b)=>(b.score||0)-(a.score||0));
         }
@@ -229,7 +269,7 @@
     return {close,say,refresh:()=>{if(isOpen())compute();}};
   }
 
-  const api={normalise,fold,parse,phraseScore,itemScore,splitPlace,parseHeight,suggest,grouped,mark,bind,lev1,NO_MATCH};
+  const api={normalise,fold,parse,phraseScore,itemScore,splitPlace,parseHeight,suggest,grouped,mark,bind,lev1,metresToArea,pointInArea,wantsAddresses,NO_MATCH};
   root.ALTOCommand=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis==='undefined'?window:globalThis);
