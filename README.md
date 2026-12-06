@@ -19,11 +19,13 @@ height and its record link, and the assumptions behind every estimate.
   tree, a link to street-level imagery, benefits, photos and citation. ALTO moved to alto.org.nz on
   29 October 2026; links to alto.tfwelch.com still reach the same page.
 - **Versions:** the interface (tool) and the data release are versioned separately and shown together;
-  the site now runs data release v6.4 with tool 0.2.18 ("Release 6.4 · 19 Oct 2026 · Tool 0.2.18"),
-  tagged `tool-v0.2.18` in this repository; release 6.3 is tagged `data-v6.3`. See [`VERSIONING.md`](VERSIONING.md) and
+  the site now runs data release v6.5 with tool 0.2.19 ("Release 6.5 · 6 Nov 2026 · Tool 0.2.19"),
+  tagged `data-v6.5` and `tool-v0.2.19` in this repository. See [`VERSIONING.md`](VERSIONING.md) and
   [`CHANGELOG.md`](CHANGELOG.md).
 - **Release notes:** [Methods](https://alto.org.nz/methods.html) lists every release, and
   [How ALTO is made](https://alto.org.nz/how-alto-is-made.html) gives one overview.
+  [v6.5](https://alto.org.nz/v65-methods.html) (checked record links, crown corrections, KYTE ground reports, trunk
+  diameters, corrected heights and genus suggestions),
   [v6.4](https://alto.org.nz/v64-methods.html) (the October 2026 Council tree register, record links, Council status),
   [v6.3](https://alto.org.nz/v63-methods.html) (benefit value, height and record checks, height class,
   group areas, licences, species names),
@@ -62,13 +64,19 @@ This is a research beta. The release is reproducible and openly documented, but 
 independently validated. Read [`docs/v5/release-review.md`](docs/v5/release-review.md),
 [`docs/v52/linking.md`](docs/v52/linking.md), [`docs/v6/growth-form.md`](docs/v6/growth-form.md),
 [`docs/v61/tree-numbers.md`](docs/v61/tree-numbers.md), the
-[release 6.4 methods page](https://alto.org.nz/v64-methods.html) and
+[release 6.5 methods page](https://alto.org.nz/v65-methods.html) and
 [`docs/methods/beta_known_limitations.md`](docs/methods/beta_known_limitations.md) before using
 any estimate for a decision.
 
 ## The current release
 
-Data release v6.4 (`20261019-v6.4`, 19 October 2026, live from 2 November) adds the October 2026 Auckland
+Data release v6.5 (`20261106-v6.5`, 6 November 2026, live from 6 December) checks Council record links against
+the Auckland Council 2025 street-tree scans, applies two crown corrections, labels trees from KYTE ground visits
+("Still standing?"), and adds trunk diameters, corrected heights, genus suggestions and trunk positions from lean, trained or
+fitted on the scans, credited to Auckland Council; the scans' own values for each tree are not published. Property
+summaries for parcels whose trees changed still show the earlier figures. Its
+[methods page](https://alto.org.nz/v65-methods.html) gives its counts and what is held for later releases.
+Data release v6.4 (`20261019-v6.4`, 19 October 2026, live from 2 November) added the October 2026 Auckland
 Council tree register beside the June copy; its [methods page](https://alto.org.nz/v64-methods.html) gives its
 counts. The table below still gives the figures of data release v6.3 (`20261017-v6.3`). That release
 values benefits as stormwater plus carbon, checks every height and record-to-crown link, replaces the
@@ -295,6 +303,13 @@ Every source, with its licence and a link to the original: [Sources and credits]
 
 - Auckland Council tree register (incl. Auckland Transport), retrieved June 2026. © Auckland Council; the public
   service now requires a token.
+- Tree Register: Auckland Council GeoMaps (Park Asset (Public View)), retrieved 18 October 2026. Information sourced
+  from Auckland Council and subject to copyright; used with the Council's permission. The register's fields remain
+  © Auckland Council under the Council's terms.
+- Auckland Council 2025 street-tree scans (Greehill's 2025 street-tree survey for Auckland Council), © Auckland
+  Council. Release 6.5's record-link check, trunk diameters, corrected heights, genus suggestions and trunk positions from
+  lean are trained or fitted on them and credited to Auckland Council. The scans' own values for each tree are not published, and none
+  is in this repository.
 - Auckland Unitary Plan Notable Trees Overlay and Notable Group of Trees Overlay: Plans and Places, Auckland Council,
   [CC BY 4.0](https://www.aucklandcouncil.govt.nz/en/geospatial/council-open-data/user-licence-auckland-council-open-data.html).
   ALTO links a tree to its Schedule 10 (Notable Trees Schedule) entry as the July 2026 schedule gives it; Auckland

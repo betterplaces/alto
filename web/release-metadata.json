@@ -4,14 +4,14 @@
     "name": "ALTO — Auckland metropolitan research snapshot",
     "status": "research_only_not_independently_validated",
     "public_claims_enabled": false,
-    "software_version": "0.2.18",
-    "dataset_version": "metro-2026.10.19-pointcloud-v6.4",
-    "dataset_last_updated_utc": "2026-11-01T11:42:29.915543+00:00",
-    "metadata_generated_utc": "2026-11-01T11:42:29.915563+00:00",
-    "source_revision": "v6.4: the Auckland Council tree register (October 2026) beside the June copy, its records linked to crowns, Council status labels, species from recorded names, tree numbers for new record markers, the counting rule for records that are not a separate tree",
+    "software_version": "0.2.19",
+    "dataset_version": "metro-2026.11.06-pointcloud-v6.5",
+    "dataset_last_updated_utc": "2026-12-05T09:24:59.526021+00:00",
+    "metadata_generated_utc": "2026-12-05T09:24:59.526021+00:00",
+    "source_revision": "v6.5: crown outlines corrected from the corrections ledger, Council records linked to the crown at a scanned trunk where the link check passed (the Council's 2025 street-tree scans), KYTE \"still standing?\" labels, trunk-diameter estimates, corrected heights, genus suggestions, heights set apart as a structure",
     "source_dirty": null,
-    "data_release": "v6.4",
-    "software_version_note": "Tool version this data release was checked with (web/version.js at commit 1fca5c4; VERSIONING.md). The interface a visitor sees may be a later tool version."
+    "data_release": "v6.5",
+    "software_version_note": "Tool version this data release was checked with (web/version.js at commit f8ef809, descended from 1fca5c4; VERSIONING.md). The interface a visitor sees may be a later tool version."
   },
   "dataset": {
     "extent_id": "auckland_metro",
@@ -25,14 +25,14 @@
       "very_likely": 2379742
     },
     "current_v5_service_records": 3352851,
-    "tree_records": 6607013,
-    "current_map_markers": 3786652,
+    "tree_records": 6607105,
+    "current_map_markers": 3786219,
     "crown_records": 3523021,
     "pointcloud_v5_tree_crowns": 3352851,
     "near_canopy_candidates": 1499603,
     "display_roles": {
       "current_crown": 3353396,
-      "source_record": 246151,
+      "source_record": 245718,
       "earlier_detection": 625515,
       "outside_v5_coverage": 187105
     },
@@ -85,15 +85,15 @@
     },
     "current_service_records_reweighted_v6": 2918424,
     "headline_totals": {
-      "trees": 3609932,
+      "trees": 3610995,
       "protected": 3510,
-      "lidarInferred": 3437250,
-      "benefitValueNzdY": 76731669.42600021,
-      "runoffM3Y": 20507648.935999658,
-      "carbonTco2e": 3371713.849000059,
-      "crowns": 3522941
+      "lidarInferred": 3437350,
+      "benefitValueNzdY": 76731074.70799984,
+      "runoffM3Y": 20507525.948000055,
+      "carbonTco2e": 3371494.8490000064,
+      "crowns": 3522808
     },
-    "tree_numbers": 4412167,
+    "tree_numbers": 4413163,
     "not_release_eligible_totals": {
       "totalValueNzdY": 295196074.34907985,
       "airQualityValueNzdY": 163510783.7241361,
@@ -102,11 +102,11 @@
       "note": "Kept for provenance; not release-eligible from v6.3.",
       "pm25RemovedTY": 128.56889309956497
     },
-    "markers_in_totals": 3609932,
-    "crowns_in_totals": 3522941,
+    "markers_in_totals": 3610995,
+    "crowns_in_totals": 3522808,
     "valued_service_records": 3540420,
     "inGroupArea": 3295,
-    "counts_note": "v6.4: counts from the published records and markers. markers_in_totals and the headline tree total follow the counting rule (counting_v64); the markers it leaves out are on the map and counted separately. tree_numbers: every number, release 6.3's and the new ones for new record markers.",
+    "counts_note": "v6.5: counts from the published records and markers with release 6.4's counting rule (counting_v65); tree_numbers: every number, release 6.4's and the new ones. Crowns whose height check level is not plausible for the reason 'structure' are counted as release 6.4 counts a height that is not plausible.",
     "height_checks": {
       "implausible": 80,
       "implausible_55m_or_more": 66,
@@ -142,6 +142,22 @@
           "check"
         ],
         "note": "The keys listed are release 6.3's measurements; release 6.4 did not measure them again."
+      },
+      "v65": {
+        "map_points_by_level": {
+          "check": 3502,
+          "implausible": 213
+        },
+        "left_out_of_totals": 213,
+        "tile_property": "hchk",
+        "measured_on": "the release 6.5 map markers"
+      },
+      "carried_from_v64": {
+        "release": "20261019-v6.4",
+        "keys": [
+          "v64"
+        ],
+        "note": "The keys listed are release 6.4's values; release 6.5 did not measure them again."
       }
     },
     "link_checks": {
@@ -175,6 +191,21 @@
           "map_markers_flagged"
         ],
         "note": "The keys listed are release 6.3's measurements; release 6.4 did not measure them again."
+      },
+      "v65": {
+        "map_points_by_level": {
+          "check": 14393,
+          "likely_different": 959
+        },
+        "tile_property": "lchk",
+        "measured_on": "the release 6.5 map markers"
+      },
+      "carried_from_v64": {
+        "release": "20261019-v6.4",
+        "keys": [
+          "v64"
+        ],
+        "note": "The keys listed are release 6.4's values; release 6.5 did not measure them again."
       }
     },
     "size_classes": {
@@ -224,7 +255,6 @@
       "carried_from_v63": {
         "release": "20261017-v6.3",
         "keys": [
-          "map_markers",
           "by_kind",
           "crowns_not_linked_to_schedule10"
         ],
@@ -240,8 +270,8 @@
       "schedule": "Auckland Unitary Plan, Schedule 10 Notable Trees Schedule (July 2026)"
     },
     "species_names": {
-      "filter_options": 1349,
-      "map_markers_with_species": 318560,
+      "filter_options": 1348,
+      "map_markers_with_species": 320351,
       "accepted_names": 11,
       "records_renamed": 3546,
       "kauri_survey_records": 1205,
@@ -256,6 +286,13 @@
           "records_renamed"
         ],
         "note": "The keys listed are release 6.3's measurements; release 6.4 did not measure them again."
+      },
+      "carried_from_v64": {
+        "release": "20261019-v6.4",
+        "keys": [
+          "crowns_with_species"
+        ],
+        "note": "The keys listed are release 6.4's values; release 6.5 did not measure them again."
       }
     },
     "licences": {
@@ -273,23 +310,40 @@
           "odbl_records"
         ],
         "note": "The keys listed are release 6.3's measurements; release 6.4 did not measure them again."
+      },
+      "v65": {
+        "records_with_council_licence": 368684,
+        "added_in_v65": 91,
+        "measured_on": "the release 6.5 tree records that carry the Council licence"
+      },
+      "carried_from_v64": {
+        "release": "20261019-v6.4",
+        "keys": [
+          "council_licence_records"
+        ],
+        "note": "The keys listed are release 6.4's values; release 6.5 did not measure them again."
       }
     },
     "crown_outlines_cleaned": 1447,
     "counting_v64": {
-      "map_trees": 4412167,
-      "counted": 3609932,
-      "in_totals": 3609932,
-      "height_not_plausible_new_in_v64": 0,
-      "height_plausible_again_in_v64": 0,
+      "map_trees": 4411734,
+      "counted": 3610995,
+      "in_totals": 3610995,
       "not_counted": {
-        "which_crown": 173336,
-        "council_removed": 3304,
-        "total": 176640
+        "which_crown": 170930,
+        "council_removed": 3350,
+        "total": 174280
       },
+      "merged_numbers": 1429,
       "rule": "A map marker counts as a tree unless it is an earlier detection, its crown height is not plausible (the height check, with release 6.4's re-run where a species or a ceiling changed), or its only evidence is a register record the linker left between crowns (which_crown) or a Council Removed, Stump or Dead status with no Live record and no 2024 crown (council_removed). Markers of the last two kinds stay on the map with their numbers and labels and are counted separately, outside the tree total and the benefit totals; the rule applies to both register copies.",
       "tile_property": "nc",
-      "methods": "v64-methods.html#counting"
+      "methods": "v65-methods.html#counting",
+      "shown_not_counted": {
+        "june_pairs": 731,
+        "text": "From release 6.5 a Council record marker whose paired record in the June 2026 copy is already counted on a crown stays on the map with its number but is not counted again, so each tree is counted once."
+      },
+      "restated_in": "20261106-v6.5",
+      "note": "Release 6.5 states its own counts under the name the tool reads; the rule is release 6.4's."
     },
     "council_register_v64": {
       "published_records": 368593,
@@ -311,6 +365,54 @@
         "not_release_eligible_totals"
       ],
       "note": "The keys listed are release 6.3's measurements; release 6.4 did not measure them again."
+    },
+    "counting_v65": {
+      "map_trees": 4411734,
+      "counted": 3610995,
+      "in_totals": 3610995,
+      "not_counted": {
+        "which_crown": 170930,
+        "council_removed": 3350,
+        "total": 174280
+      },
+      "merged_numbers": 1429,
+      "rule": "A map marker counts as a tree unless it is an earlier detection, its crown height is not plausible (the height check, with release 6.4's re-run where a species or a ceiling changed), or its only evidence is a register record the linker left between crowns (which_crown) or a Council Removed, Stump or Dead status with no Live record and no 2024 crown (council_removed). Markers of the last two kinds stay on the map with their numbers and labels and are counted separately, outside the tree total and the benefit totals; the rule applies to both register copies.",
+      "tile_property": "nc",
+      "methods": "v65-methods.html#counting",
+      "shown_not_counted": {
+        "june_pairs": 731,
+        "text": "From release 6.5 a Council record marker whose paired record in the June 2026 copy is already counted on a crown stays on the map with its number but is not counted again, so each tree is counted once."
+      },
+      "height_structure": {
+        "rule": "structure",
+        "flagged_crowns": 133,
+        "text": "From release 6.5 a crown whose height check level is not plausible for the new reason 'structure' is handled as release 6.4 handles every height that is not plausible: the marker stays on the map with its number, and it is left out of comparisons, maxima, the property's tallest tree, estimates and totals, the tree and benefit totals included. The reason 'structure' means the highest laser returns inside the crown's outline are not the tree's: a rule on the laser data proposed each one, and each was then reviewed on its laser returns and the aerial photo."
+      }
+    },
+    "carried_from_v64": {
+      "release": "20261019-v6.4",
+      "keys": [
+        "extent_id",
+        "new_pointcloud_tree_records",
+        "evidence_tiers",
+        "current_v5_service_records",
+        "pointcloud_v5_tree_crowns",
+        "near_canopy_candidates",
+        "near_canopy_classes",
+        "tile_coverage",
+        "current_service_records",
+        "record_links_v52",
+        "record_seeded_crowns_v52",
+        "growth_form_v6",
+        "current_service_records_reweighted_v6",
+        "not_release_eligible_totals",
+        "valued_service_records",
+        "size_classes",
+        "schedule10",
+        "crown_outlines_cleaned",
+        "council_register_v64"
+      ],
+      "note": "The keys listed are release 6.4's values; release 6.5 did not measure them again."
     }
   },
   "headline_scope": {
@@ -553,24 +655,24 @@
       "last_modified_utc": "2026-10-17T12:30:40.427387+00:00"
     },
     {
-      "path": "data/trees_map_points.pmtiles",
-      "bytes": 1568661027,
-      "last_modified_utc": "2026-11-01T11:42:29.924680+00:00"
-    },
-    {
-      "path": "data/tree_crowns_pilot.pmtiles",
-      "bytes": 1870229731,
-      "last_modified_utc": "2026-11-01T11:42:29.924709+00:00"
+      "path": "data/council_positions.pmtiles",
+      "bytes": 32492008,
+      "last_modified_utc": "2026-12-05T09:24:59.526021+00:00"
     },
     {
       "path": "data/properties.pmtiles",
-      "bytes": 232058833,
-      "last_modified_utc": "2026-11-01T11:42:29.924735+00:00"
+      "bytes": 232058762,
+      "last_modified_utc": "2026-12-05T09:24:59.526021+00:00"
     },
     {
-      "path": "data/council_positions.pmtiles",
-      "bytes": 32363772,
-      "last_modified_utc": "2026-11-01T11:42:29.924761+00:00"
+      "path": "data/tree_crowns_pilot.pmtiles",
+      "bytes": 1870303466,
+      "last_modified_utc": "2026-12-05T09:24:59.526021+00:00"
+    },
+    {
+      "path": "data/trees_map_points.pmtiles",
+      "bytes": 1568761669,
+      "last_modified_utc": "2026-12-05T09:24:59.526021+00:00"
     }
   ],
   "provenance": {
@@ -582,11 +684,11 @@
     "credits": "credits.html (credits.json in the release work folder)"
   },
   "assembly": {
-    "assembled_utc": "2026-11-01T11:42:29.924622+00:00",
-    "tile_version": "20261019-v6.4",
+    "assembled_utc": "2026-12-05T09:24:59.526021+00:00",
+    "tile_version": "20261106-v6.5",
     "database_mtime_ns": "1793338135775061039",
-    "mode": "verified_v64_build",
-    "note": "v6.3 streams, records and summaries with the v6.4 tables applied (new *_v64 tables only); every v6.3 record, marker, crown, number and parcel kept, labels added."
+    "mode": "verified_v65_build",
+    "note": "v6.4 streams, records and summaries with the v6.5 tables applied (new *_v65 tables only); every v6.4 record, marker, crown, number and parcel kept, labels added."
   },
   "derived_products": {
     "longitudinal_model": "data/longitudinal/model.json",
@@ -599,25 +701,26 @@
     "growth_form": "data/growth-form-v6.json",
     "corrections_applied": "data/corrections-applied.json",
     "tree_ids": "data/tree_ids/schema.json",
-    "tree_numbers": "data/tree-numbers-v64.json",
+    "tree_numbers": "data/tree-numbers-v65.json",
     "tree_change": "data/tree_change_v1.pmtiles",
     "notable_group_areas": "data/notable_group_areas.geojson",
     "species_options": "data/species_options.json",
-    "tree_numbers_v61": "data/tree-numbers-v61.json"
+    "tree_numbers_v61": "data/tree-numbers-v61.json",
+    "tree_numbers_v64": "data/tree-numbers-v64.json"
   },
   "previous_release": {
     "release": {
       "name": "ALTO — Auckland metropolitan research snapshot",
       "status": "research_only_not_independently_validated",
       "public_claims_enabled": false,
-      "software_version": "0.2.12",
-      "dataset_version": "metro-2026.10.17-pointcloud-v6.3",
-      "dataset_last_updated_utc": "2026-10-17T12:30:40.427098+00:00",
-      "metadata_generated_utc": "2026-10-17T12:30:40.427104+00:00",
-      "source_revision": "v6.3: benefit value (stormwater and carbon), height and record checks, height class and crown replacement time, Schedule 10 entries and group areas, licences, species names",
+      "software_version": "0.2.18",
+      "dataset_version": "metro-2026.10.19-pointcloud-v6.4",
+      "dataset_last_updated_utc": "2026-11-01T11:42:29.915543+00:00",
+      "metadata_generated_utc": "2026-11-01T11:42:29.915563+00:00",
+      "source_revision": "v6.4: the Auckland Council tree register (October 2026) beside the June copy, its records linked to crowns, Council status labels, species from recorded names, tree numbers for new record markers, the counting rule for records that are not a separate tree",
       "source_dirty": null,
-      "data_release": "v6.3",
-      "software_version_note": "Tool version this data release was checked with (web/version.js at commit 8871dca; VERSIONING.md), not the version of the interface in use."
+      "data_release": "v6.4",
+      "software_version_note": "Tool version this data release was checked with (web/version.js at commit 1fca5c4; VERSIONING.md). The interface a visitor sees may be a later tool version."
     },
     "dataset": {
       "extent_id": "auckland_metro",
@@ -631,14 +734,14 @@
         "very_likely": 2379742
       },
       "current_v5_service_records": 3352851,
-      "tree_records": 6238420,
-      "current_map_markers": 3574821,
+      "tree_records": 6607013,
+      "current_map_markers": 3786652,
       "crown_records": 3523021,
       "pointcloud_v5_tree_crowns": 3352851,
       "near_canopy_candidates": 1499603,
       "display_roles": {
         "current_crown": 3353396,
-        "source_record": 34320,
+        "source_record": 246151,
         "earlier_detection": 625515,
         "outside_v5_coverage": 187105
       },
@@ -691,15 +794,15 @@
       },
       "current_service_records_reweighted_v6": 2918424,
       "headline_totals": {
-        "trees": 3574741,
-        "protected": 3570,
-        "lidarInferred": 3510604,
-        "benefitValueNzdY": 76731669.42599995,
-        "runoffM3Y": 20507648.935999766,
-        "carbonTco2e": 3371713.8490000367,
+        "trees": 3609932,
+        "protected": 3510,
+        "lidarInferred": 3437250,
+        "benefitValueNzdY": 76731669.42600021,
+        "runoffM3Y": 20507648.935999658,
+        "carbonTco2e": 3371713.849000059,
         "crowns": 3522941
       },
-      "tree_numbers": 4200336,
+      "tree_numbers": 4412167,
       "not_release_eligible_totals": {
         "totalValueNzdY": 295196074.34907985,
         "airQualityValueNzdY": 163510783.7241361,
@@ -708,18 +811,47 @@
         "note": "Kept for provenance; not release-eligible from v6.3.",
         "pm25RemovedTY": 128.56889309956497
       },
-      "markers_in_totals": 3574741,
+      "markers_in_totals": 3609932,
       "crowns_in_totals": 3522941,
       "valued_service_records": 3540420,
-      "inGroupArea": 3351,
-      "counts_note": "v6.3 (DB-12): counts from the published records. current_map_markers: map markers other than earlier detections; markers_in_totals and crowns_in_totals leave out the 80 markers whose height is not plausible. current_service_records: the published service rows (the v6.2 metadata counted table rows: 3,540,503). inGroupArea: markers in the totals inside a Notable Group of Trees area.",
+      "inGroupArea": 3295,
+      "counts_note": "v6.4: counts from the published records and markers. markers_in_totals and the headline tree total follow the counting rule (counting_v64); the markers it leaves out are on the map and counted separately. tree_numbers: every number, release 6.3's and the new ones for new record markers.",
       "height_checks": {
         "implausible": 80,
         "implausible_55m_or_more": 66,
         "implausible_below_55m": 14,
         "check": 2692,
         "dataset": "height_check",
-        "tile_property": "hchk"
+        "tile_property": "hchk",
+        "v64": {
+          "map_points_by_level": {
+            "check": 3505,
+            "implausible": 80
+          },
+          "left_out_of_totals": 80,
+          "newly_not_plausible": 0,
+          "plausible_again": 0,
+          "rerun_rows": 72961,
+          "rerun_by_change": {
+            "changed": 1,
+            "cleared": 61,
+            "new_flag": 874,
+            "unchanged": 72025
+          },
+          "pittosporum_flags_changed": 12,
+          "dataset": "checks_v64",
+          "tile_property": "hchk"
+        },
+        "carried_from_v63": {
+          "release": "20261017-v6.3",
+          "keys": [
+            "implausible",
+            "implausible_55m_or_more",
+            "implausible_below_55m",
+            "check"
+          ],
+          "note": "The keys listed are release 6.3's measurements; release 6.4 did not measure them again."
+        }
       },
       "link_checks": {
         "linked_records": 42491,
@@ -727,7 +859,32 @@
         "check": 5556,
         "map_markers_flagged": 4188,
         "dataset": "link_check",
-        "tile_property": "lchk"
+        "tile_property": "lchk",
+        "v64": {
+          "map_points_by_level": {
+            "check": 14393,
+            "likely_different": 959
+          },
+          "october_links_by_level": {
+            "check": 16389,
+            "likely_different": 1101,
+            "ok": 123932
+          },
+          "rerun_rows": 141783,
+          "pittosporum_flags_changed": 65,
+          "dataset": "checks_v64",
+          "tile_property": "lchk"
+        },
+        "carried_from_v63": {
+          "release": "20261017-v6.3",
+          "keys": [
+            "linked_records",
+            "likely_different",
+            "check",
+            "map_markers_flagged"
+          ],
+          "note": "The keys listed are release 6.3's measurements; release 6.4 did not measure them again."
+        }
       },
       "size_classes": {
         "height_class": {
@@ -769,10 +926,19 @@
           "record": 85
         },
         "crowns_not_linked_to_schedule10": 2980,
-        "in_totals": 3351,
+        "in_totals": 3295,
         "layer": "data/notable_group_areas.geojson",
         "dataset": "group_area",
-        "tile_property": "grp"
+        "tile_property": "grp",
+        "carried_from_v63": {
+          "release": "20261017-v6.3",
+          "keys": [
+            "map_markers",
+            "by_kind",
+            "crowns_not_linked_to_schedule10"
+          ],
+          "note": "The keys listed are release 6.3's measurements; release 6.4 did not measure them again."
+        }
       },
       "schedule10": {
         "entries": 2480,
@@ -783,61 +949,120 @@
         "schedule": "Auckland Unitary Plan, Schedule 10 Notable Trees Schedule (July 2026)"
       },
       "species_names": {
-        "filter_options": 1028,
-        "map_markers_with_species": 56258,
+        "filter_options": 1349,
+        "map_markers_with_species": 318560,
         "accepted_names": 11,
         "records_renamed": 3546,
         "kauri_survey_records": 1205,
         "list": "data/species_options.json",
-        "tile_property": "sp"
+        "tile_property": "sp",
+        "crowns_with_species": 87920,
+        "precedence": "v64-methods.html#species",
+        "carried_from_v63": {
+          "release": "20261017-v6.3",
+          "keys": [
+            "accepted_names",
+            "records_renamed"
+          ],
+          "note": "The keys listed are release 6.3's measurements; release 6.4 did not measure them again."
+        }
       },
       "licences": {
         "odbl_records": 4800,
-        "dataset": "licence"
+        "dataset": "licence",
+        "council_licence_records": {
+          "rows": 392671,
+          "sha256": "111d5e99c53ff53214d0f7c8011793695c4cb8abee8af84ae51e0b014f98a92a",
+          "written": false
+        },
+        "council_dataset": "council_licence",
+        "carried_from_v63": {
+          "release": "20261017-v6.3",
+          "keys": [
+            "odbl_records"
+          ],
+          "note": "The keys listed are release 6.3's measurements; release 6.4 did not measure them again."
+        }
       },
-      "crown_outlines_cleaned": 1447
+      "crown_outlines_cleaned": 1447,
+      "counting_v64": {
+        "map_trees": 4412167,
+        "counted": 3609932,
+        "in_totals": 3609932,
+        "height_not_plausible_new_in_v64": 0,
+        "height_plausible_again_in_v64": 0,
+        "not_counted": {
+          "which_crown": 173336,
+          "council_removed": 3304,
+          "total": 176640
+        },
+        "rule": "A map marker counts as a tree unless it is an earlier detection, its crown height is not plausible (the height check, with release 6.4's re-run where a species or a ceiling changed), or its only evidence is a register record the linker left between crowns (which_crown) or a Council Removed, Stump or Dead status with no Live record and no 2024 crown (council_removed). Markers of the last two kinds stay on the map with their numbers and labels and are counted separately, outside the tree total and the benefit totals; the rule applies to both register copies.",
+        "tile_property": "nc",
+        "methods": "v64-methods.html#counting"
+      },
+      "council_register_v64": {
+        "published_records": 368593,
+        "representative_changes": 73354,
+        "new_tree_numbers": 211831,
+        "crowns_with_species": 87920,
+        "nz_tree_register_trees": 3,
+        "genus_conflicts_listed": 2426,
+        "tile_properties": [
+          "cst",
+          "nc"
+        ]
+      },
+      "carried_from_v63": {
+        "release": "20261017-v6.3",
+        "keys": [
+          "current_service_records",
+          "valued_service_records",
+          "not_release_eligible_totals"
+        ],
+        "note": "The keys listed are release 6.3's measurements; release 6.4 did not measure them again."
+      }
     },
     "headline_scope": {
-      "description": "Current crown representatives contribute one set of service estimates per crown. Lower vegetation and hidden earlier unmatched detections are excluded. Values remain sensitivity scenarios; overlapping crowns can still count shared canopy. V5.2: 457 crowns drawn from a source record (9,052 m²) are counted with a flag (v6.2: 240 confirmed or drawn by a reviewer, 2 retired by a correction, 215 await confirmation); 77 drawn crowns 2–3 m tall are low canopy and not counted. v6.3: the benefit value is stormwater plus carbon; air-quality and cooling dollars, PM2.5 removal and the cooling index are not counted (kept in each tree's full record). The 80 crowns whose height is not plausible are left out of the totals (their estimates are withheld); crowns whose height or record link is to check stay in the totals."
+      "description": "Current crown representatives contribute one set of service estimates per crown. Lower vegetation and hidden earlier unmatched detections are excluded. Values remain sensitivity scenarios; overlapping crowns can still count shared canopy. V5.2: 457 crowns drawn from a source record (9,052 m²) are counted with a flag (v6.2: 240 confirmed or drawn by a reviewer, 2 retired by a correction, 215 await confirmation); 77 drawn crowns 2–3 m tall are low canopy and not counted. v6.3: the benefit value is stormwater plus carbon; air-quality and cooling dollars, PM2.5 removal and the cooling index are not counted (kept in each tree's full record). The 80 crowns whose height is not plausible are left out of the totals (their estimates are withheld); crowns whose height or record link is to check stay in the totals. v6.4: Council register records that are not a separate tree on the evidence (between crowns, or a Removed, Stump or Dead record with no Live record and no 2024 crown) stay on the map and are counted separately, outside the tree total and the benefit totals."
     },
     "artifacts": [
-      {
-        "path": "data/council_positions.pmtiles",
-        "bytes": 1277767,
-        "last_modified_utc": "2026-10-12T13:00:54.701880+00:00"
-      },
       {
         "path": "data/near_canopy.pmtiles",
         "bytes": 554281303,
         "last_modified_utc": "2026-10-12T23:18:31.642962+00:00"
       },
       {
-        "path": "data/trees_map_points.pmtiles",
-        "bytes": 1522632084,
-        "last_modified_utc": "2026-10-17T12:30:40.427360+00:00"
-      },
-      {
-        "path": "data/tree_crowns_pilot.pmtiles",
-        "bytes": 1861540109,
-        "last_modified_utc": "2026-10-17T12:30:40.427370+00:00"
-      },
-      {
-        "path": "data/properties.pmtiles",
-        "bytes": 231936327,
-        "last_modified_utc": "2026-10-17T12:30:40.427378+00:00"
-      },
-      {
         "path": "data/notable_group_areas.geojson",
         "bytes": 304262,
         "last_modified_utc": "2026-10-17T12:30:40.427387+00:00"
+      },
+      {
+        "path": "data/trees_map_points.pmtiles",
+        "bytes": 1568661027,
+        "last_modified_utc": "2026-11-01T11:42:29.924680+00:00"
+      },
+      {
+        "path": "data/tree_crowns_pilot.pmtiles",
+        "bytes": 1870229731,
+        "last_modified_utc": "2026-11-01T11:42:29.924709+00:00"
+      },
+      {
+        "path": "data/properties.pmtiles",
+        "bytes": 232058833,
+        "last_modified_utc": "2026-11-01T11:42:29.924735+00:00"
+      },
+      {
+        "path": "data/council_positions.pmtiles",
+        "bytes": 32363772,
+        "last_modified_utc": "2026-11-01T11:42:29.924761+00:00"
       }
     ],
     "assembly": {
-      "assembled_utc": "2026-10-17T12:30:40.427347+00:00",
-      "tile_version": "20261017-v6.3",
-      "database_mtime_ns": "1792204194828950876",
-      "mode": "verified_v63_build",
-      "note": "v6.2 streams, records and summaries with the v6.3 tables applied (new *_v63 tables only); every v6.2 value kept, retired values labelled in the full record."
+      "assembled_utc": "2026-11-01T11:42:29.924622+00:00",
+      "tile_version": "20261019-v6.4",
+      "database_mtime_ns": "1793338135775061039",
+      "mode": "verified_v64_build",
+      "note": "v6.3 streams, records and summaries with the v6.4 tables applied (new *_v64 tables only); every v6.3 record, marker, crown, number and parcel kept, labels added."
     },
     "derived_products": {
       "longitudinal_model": "data/longitudinal/model.json",
@@ -850,10 +1075,11 @@
       "growth_form": "data/growth-form-v6.json",
       "corrections_applied": "data/corrections-applied.json",
       "tree_ids": "data/tree_ids/schema.json",
-      "tree_numbers": "data/tree-numbers-v61.json",
+      "tree_numbers": "data/tree-numbers-v64.json",
       "tree_change": "data/tree_change_v1.pmtiles",
       "notable_group_areas": "data/notable_group_areas.geojson",
-      "species_options": "data/species_options.json"
+      "species_options": "data/species_options.json",
+      "tree_numbers_v61": "data/tree-numbers-v61.json"
     }
   },
   "v5_changes": [
@@ -920,38 +1146,122 @@
     "Outlines smooth the V5 cells; V5 crown boundaries and sizes are otherwise unchanged (crowns over 60 m² remain about 20% smaller than human outlines)."
   ],
   "corrections": {
-    "ledger_sha256": "d531c791a1b86019ca9c0807597c28fd35336708a3ffa0b6226f19ecd8ac197d",
+    "ledger_sha256": "e34afa04634a6706fddfed857b93c8140c241d33a0557426a26efb63e7a7a1d0",
     "ledger_events": 366,
     "receipt": "data/corrections-applied.json",
     "counts": {
-      "applied": 332,
+      "applied": 334,
       "recorded_in_release": 19,
       "awaiting_review": 7,
-      "already_in_release": 1,
-      "pending": 2
+      "already_in_release": 1
     },
-    "deferred_to_v6_5": [
+    "applied_in_v65": [
       "C00356",
-      "C00357"
+      "C00357",
+      "C00362",
+      "C00391",
+      "C00393",
+      "C00401"
     ],
-    "note": "Every accepted correction in config/corrections/corrections.jsonl that release 6.4 carries; corrections that change crown outlines wait for release 6.5. Corrections on tree pages read in tree numbers and plain names. One accepted link to the New Zealand Tree Register joins the ledger in release 6.5 (imports_deferred_to_v6_5); its tree page shows the Register's name now.",
-    "imports_deferred_to_v6_5": [
+    "imports": [
       {
         "record": "AR/0807",
+        "tree_number": "T96A7PZY",
         "source": "nz_tree_register",
         "url": "https://www.treeregister.nz/tree/view/807",
-        "tree_number": "T96A7PZY",
-        "tree_id": "akl_tree_lid_0903585",
-        "species": "coast redwood",
-        "type": "identity_link",
-        "status": "accepted",
-        "accepted_on": "2026-10-26",
-        "disposition_v64": "v6.5",
-        "decided_by_v64": "Tim Welch",
-        "decided_on_v64": "2026-11-01",
-        "public_summary": "New Zealand Tree Register record AR/0807 is tree T96A7PZY, a coast redwood (Sequoia sempervirens). The link was accepted on 26 Oct 2026. The tree page shows the Register's name now; the link joins the corrections ledger in release 6.5."
+        "disposition_v65": "applied"
       }
-    ]
+    ],
+    "deferred_to_v6_6": {
+      "ledger_events": [
+        "C00363",
+        "C00364",
+        "C00365",
+        "C00366",
+        "C00367",
+        "C00368",
+        "C00369",
+        "C00370",
+        "C00371",
+        "C00372",
+        "C00373",
+        "C00374",
+        "C00375",
+        "C00376",
+        "C00377",
+        "C00378",
+        "C00379",
+        "C00380",
+        "C00381",
+        "C00382",
+        "C00383",
+        "C00384",
+        "C00385",
+        "C00386",
+        "C00387",
+        "C00388",
+        "C00389",
+        "C00390",
+        "C00392",
+        "C00394",
+        "C00395",
+        "C00396",
+        "C00397",
+        "C00398",
+        "C00399",
+        "C00400",
+        "C00402",
+        "C00403",
+        "C00404",
+        "C00405",
+        "C00406",
+        "C00407",
+        "C00408",
+        "C00409",
+        "C00410",
+        "C00411",
+        "C00412",
+        "C00413",
+        "C00414",
+        "C00415",
+        "C00416",
+        "C00417",
+        "C00418",
+        "C00419",
+        "C00420",
+        "C00421",
+        "C00422",
+        "C00423",
+        "C00424",
+        "C00425",
+        "C00426",
+        "C00427",
+        "C00428",
+        "C00429",
+        "C00430",
+        "C00431"
+      ],
+      "by_reason": {
+        "by_name": 4,
+        "proposed_events": 19,
+        "species_corrections_43": 43
+      },
+      "items": [
+        {
+          "id": "species_corrections_43",
+          "text": "43 species corrections from the review workbench (31 accepted, 12 proposed)."
+        },
+        {
+          "id": "proposed_events",
+          "text": "19 other proposed ledger events, not yet accepted: 8 record links, 8 outline changes and 3 crown merges."
+        },
+        {
+          "id": "kyte_identity_links",
+          "text": "Links from the review workbench that file KYTE visits on crowns: C00427, C00428, C00429 and C00430."
+        }
+      ]
+    },
+    "note": "Every accepted correction in config/corrections/corrections.jsonl that release 6.5 carries, with the two crown-outline events (C00356 merge, C00357 drawn tree). Corrections on tree pages read in tree numbers and plain names."
   },
   "v61_changes": [
     "Permanent tree numbers for all 4,200,336 map trees (T + 6 Crockford base-32 characters + a check character), in the map features (tn), the full records (tree_number) and an alias table of 19,376,165 keys (data/tree_ids) that resolves every record ID, v4 and v5 crown key ever published, and tombstones for the 7,405 LiDAR detections removed before the 9 Sep 2026 release. Links: https://alto.org.nz/tree/<number>.",
@@ -999,7 +1309,8 @@
       "note": "The Council’s public service for the register now requires a token, so tree pages show register IDs without a link. Kept beside the October 2026 copy; 5,098 of its records are not in the October register.",
       "source": "tree_register_points",
       "section": "Tree records",
-      "on_page": true
+      "on_page": true,
+      "url": "https://www.aucklandcouncil.govt.nz/en/terms-and-conditions.html"
     },
     {
       "name": "Tree Register: Auckland Council GeoMaps (Park Asset (Public View))",
@@ -1037,7 +1348,11 @@
       "retrieved": "2026-06-04",
       "used_for": "Protected status of scheduled trees; notable group areas (map layer)",
       "section": "Tree records",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "notable_trees_overlay",
+        "notable_group_trees_overlay"
+      ]
     },
     {
       "name": "Auckland Unitary Plan, Schedule 10 Notable Trees Schedule (July 2026)",
@@ -1051,7 +1366,11 @@
       "used_for": "Schedule 10 item, number of trees and address on scheduled trees (linked)",
       "note": "The overlay is indicative; the Plan is the legal record.",
       "section": "Tree records",
-      "on_page": true
+      "on_page": true,
+      "attribution": "Auckland Unitary Plan, Schedule 10 Notable Trees Schedule, Auckland Council.",
+      "sources": [
+        "aup_schedule10"
+      ]
     },
     {
       "name": "Ruru ObsKauri Tiaki (valid and public records)",
@@ -1066,7 +1385,10 @@
       "used_for": "tree records and survey status",
       "caveat": "Not a complete record of kauri or kauri dieback; verify before relying on it.",
       "section": "Tree records",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "ruru_obskauri_tiaki_public"
+      ]
     },
     {
       "name": "OpenStreetMap (trees, addresses, golf courses and island roads)",
@@ -1080,7 +1402,11 @@
       "method_url": "https://github.com/squirmen/alto/blob/main/pipeline/base/scripts/fetch_osm_natural_trees.py",
       "note": "ALTO’s tree records derived from OpenStreetMap stay under the ODbL; ALTO’s noncommercial terms do not apply to them.",
       "section": "Tree records",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "osm_natural_trees",
+        "osm_overpass_buildings_waitemata_pilot"
+      ]
     },
     {
       "name": "KYTE ground visits",
@@ -1090,7 +1416,10 @@
       "used_for": "photographs, notes and measurements on tree pages",
       "note": "Contributors are not named.",
       "section": "Tree records",
-      "on_page": true
+      "on_page": true,
+      "source": "kyte_visits",
+      "attribution": "KYTE contributors.",
+      "url": "https://alto.org.nz/kyte/"
     },
     {
       "name": "New Zealand Tree Register",
@@ -1101,7 +1430,11 @@
       "used_for": "links to the register record of the same tree; from release 6.4, the register's botanical name on a tree linked to its record by an accepted review",
       "credit": "New Zealand Tree Register, New Zealand Notable Trees Trust",
       "section": "Tree records",
-      "on_page": true
+      "on_page": true,
+      "attribution": "New Zealand Notable Trees Trust.",
+      "sources": [
+        "nz_tree_register_links"
+      ]
     },
     {
       "name": "iNaturalist observations (research grade, read through the iNaturalist API)",
@@ -1126,7 +1459,20 @@
       "retrieved": "2026-06-04",
       "used_for": "crowns, heights and every LiDAR measurement",
       "section": "LiDAR surveys",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "linz_auckland_part_1_lidar_dem_2024",
+        "linz_auckland_part_2_lidar_dem_2024",
+        "linz_auckland_part_1_lidar_dsm_2024",
+        "linz_auckland_part_2_lidar_dsm_2024",
+        "linz_auckland_part_1_lidar_index_tiles_2024",
+        "linz_auckland_part_2_lidar_index_tiles_2024",
+        "linz_auckland_part_1_lidar_point_cloud_2024",
+        "linz_auckland_part_2_lidar_point_cloud_2024",
+        "auckland_council_dsm_2024_imageservice",
+        "auckland_council_dem_2024_imageservice",
+        "linz_auckland_lidar_2024"
+      ]
     },
     {
       "name": "Auckland North LiDAR 2016–18 and Auckland South LiDAR 2016–17",
@@ -1166,7 +1512,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-12",
       "used_for": "tree-page aerial photographs",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.125m Urban Aerial Photos (2010–2011)",
@@ -1180,7 +1529,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-12",
       "used_for": "tree-page aerial photographs",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.5m Rural Aerial Photos (2010–2012)",
@@ -1194,7 +1546,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-12",
       "used_for": "tree-page aerial photographs",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.075m Urban Aerial Photos (2012)",
@@ -1208,7 +1563,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-12",
       "used_for": "tree-page aerial photographs",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.075m Urban Aerial Photos (2015–2016)",
@@ -1222,7 +1580,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-12",
       "used_for": "tree-page aerial photographs",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.075m Urban Aerial Photos (2017)",
@@ -1236,7 +1597,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-12",
       "used_for": "tree-page aerial photographs",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.075m Rural Aerial Photos (2020)",
@@ -1250,7 +1614,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-12",
       "used_for": "tree-page aerial photographs",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.075m Rural Aerial Photos (2022)",
@@ -1264,7 +1631,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-12",
       "used_for": "tree-page aerial photographs",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland Central 0.06m Urban Aerial Photos (2023)",
@@ -1278,7 +1648,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-12",
       "used_for": "tree-page aerial photographs",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.25m Rural Aerial Photos (2024)",
@@ -1292,7 +1665,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-12",
       "used_for": "tree-page aerial photographs",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.075m Urban Aerial Photos (2024–2025), RGB and near-infrared",
@@ -1306,7 +1682,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-12",
       "used_for": "tree-page aerial photographs",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.4m SN139 (1939–1940)",
@@ -1320,7 +1699,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.375m SN144 (1940)",
@@ -1334,7 +1716,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.32m SN147 (1940–1949)",
@@ -1348,7 +1733,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.24m SN146 (1940)",
@@ -1362,7 +1750,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.32m SN143 (1940–1941)",
@@ -1376,7 +1767,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.32m SN160 (1940)",
@@ -1390,7 +1784,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.32m SN189 (1942)",
@@ -1404,7 +1801,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.32m SN192 (1942–1954)",
@@ -1418,7 +1818,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland / Waikato 0.375m SN348 (1944)",
@@ -1432,7 +1835,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.125m SN347 (1947)",
@@ -1446,7 +1852,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.25m SN583 (1950–1960)",
@@ -1460,7 +1869,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.3m SN577 (1951–1960)",
@@ -1474,7 +1886,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.25m SN1283 (1960)",
@@ -1488,7 +1903,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.06m SN1411 (1961)",
@@ -1502,7 +1920,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.25m SN1397 (1961–1963)",
@@ -1516,7 +1937,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.4m SN1397 (1961–1963)",
@@ -1530,7 +1954,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Waikato / Auckland 0.3m SN3607 (1972–1973)",
@@ -1544,7 +1971,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.04m SN2714 (1974)",
@@ -1558,7 +1988,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.04m SN2717 (1974)",
@@ -1572,7 +2005,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.08m SN2751 (1974–1975)",
@@ -1586,7 +2022,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.75m SN3800 (1975)",
@@ -1600,7 +2039,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.04m SN2802 (1975)",
@@ -1614,7 +2056,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.15m SN2863 (1975)",
@@ -1628,7 +2073,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.04m SN2883 (1975–1976)",
@@ -1642,7 +2090,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.375m SN2970 (1976)",
@@ -1656,7 +2107,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.75m SN5015 (1976)",
@@ -1670,7 +2124,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.75m SN2975 (1977–1978)",
@@ -1684,7 +2141,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.04m SN5275 (1978–1979)",
@@ -1698,7 +2158,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.04m SN5296 (1978)",
@@ -1712,7 +2175,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.75m SN5308 (1978–1979)",
@@ -1726,7 +2192,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.05m SN5414 (1979)",
@@ -1740,7 +2209,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.375m SN5600 (1979)",
@@ -1754,7 +2226,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.6m SN5615C (1979)",
@@ -1768,7 +2243,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (colour)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.05m SN5645 (1980)",
@@ -1782,7 +2260,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.05m SN5646 (1980)",
@@ -1796,7 +2277,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.05m SN5652 (1980)",
@@ -1810,7 +2294,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.05m SN5707 (1980)",
@@ -1824,7 +2311,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.05m SN5717 (1980)",
@@ -1838,7 +2328,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.4m SN5783 (1980–1981)",
@@ -1852,7 +2345,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.05m SN5840 (1981)",
@@ -1866,7 +2362,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.05m SN5841 (1981)",
@@ -1880,7 +2379,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.05m SN8083 (1982)",
@@ -1894,7 +2396,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Northland / Auckland 0.4m SN8104 (1982–1983)",
@@ -1908,7 +2413,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.375m SN8162 (1983)",
@@ -1922,7 +2430,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.08m SN8211 (1983)",
@@ -1936,7 +2447,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.1m SN8485 (1985)",
@@ -1950,7 +2464,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.04m SN8608 (1986)",
@@ -1964,7 +2481,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.4m SN8772 (1987–1988)",
@@ -1978,7 +2498,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland / Waikato 0.375m SN8772 (1987–1988)",
@@ -1992,7 +2515,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.04m SN8906 (1988)",
@@ -2006,7 +2532,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.08m SN8930 (1988)",
@@ -2020,7 +2549,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.05m SN9005 (1989)",
@@ -2034,7 +2566,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.375m SN9025C (1989)",
@@ -2048,7 +2583,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (colour)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.375m SN9026C (1989)",
@@ -2062,7 +2600,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (colour)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.625m SN11624 (1989)",
@@ -2076,7 +2617,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.04m SN9055 (1989)",
@@ -2090,7 +2634,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.04m SN9056 (1989)",
@@ -2104,7 +2651,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.04m SN9057 (1989)",
@@ -2118,7 +2668,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.04m SN9059 (1989)",
@@ -2132,7 +2685,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.04m SN9140 (1991)",
@@ -2146,7 +2702,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.24m SN8824 (1991)",
@@ -2160,7 +2719,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.4m SN9150 (1991)",
@@ -2174,7 +2736,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.1m SN9152 (1991)",
@@ -2188,7 +2753,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.4m SN9151 (1991)",
@@ -2202,7 +2770,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.1m SN9179 (1991)",
@@ -2216,7 +2787,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.04m SN9206 (1992)",
@@ -2230,7 +2804,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.4m SN9211 (1992)",
@@ -2244,7 +2821,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.15m SN9274 (1993)",
@@ -2258,7 +2838,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.1m SN9283 (1993)",
@@ -2272,7 +2855,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.15m SN9349 (1994)",
@@ -2286,7 +2872,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.15m SN9359 (1994)",
@@ -2300,7 +2889,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.04m SN9394 (1994)",
@@ -2314,7 +2906,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Northland / Auckland 0.8m SN9482 (1995–1996)",
@@ -2328,7 +2923,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.2m SN9578 (1996)",
@@ -2342,7 +2940,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.1m SN9909C (2000)",
@@ -2356,7 +2957,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (colour)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.1m SN9907C (2000)",
@@ -2370,7 +2974,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (colour)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Waikato / Auckland 0.75m SN9919 (2000)",
@@ -2384,7 +2991,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.75m SN9938 (2000)",
@@ -2398,7 +3008,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.375m SN9959 (2000)",
@@ -2412,7 +3025,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland / Waikato 0.375m SN9888 (2000)",
@@ -2426,7 +3042,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (black and white)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.075m SN9999C (2001)",
@@ -2440,7 +3059,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (colour)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.075m SN9998C (2001)",
@@ -2454,7 +3076,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (colour)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Waikato / Auckland 0.6m SN9997C (2001)",
@@ -2468,7 +3093,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (colour)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.75m SNC50347 (2003–2004)",
@@ -2482,7 +3110,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (colour)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Auckland 0.375m SN50393C (2004)",
@@ -2496,7 +3127,10 @@
       "url": "https://registry.opendata.aws/nz-imagery/",
       "retrieved": "2026-10-17",
       "used_for": "tree-page aerial photographs (colour)",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "nz_imagery_archive"
+      ]
     },
     {
       "name": "Esri World Imagery",
@@ -2590,7 +3224,10 @@
       "url": "https://services2.arcgis.com/vKb0s8tBIA3bdocZ/arcgis/rest/services/Territorial_Authority_Local_Board_2026/FeatureServer",
       "used_for": "local board boundaries and land areas",
       "section": "Land, boundaries and context",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "statsnz_local_boards_2026"
+      ]
     },
     {
       "name": "Unitary Plan base zones and designations",
@@ -2603,7 +3240,11 @@
       "used_for": "property tenure",
       "section": "Land, boundaries and context",
       "on_page": true,
-      "group": "Auckland Council, all CC BY 4.0:"
+      "group": "Auckland Council, all CC BY 4.0:",
+      "url": "https://www.arcgis.com/home/item.html?id=232d7b39839d4616bcbfc0509e26d9b3",
+      "sources": [
+        "auckland_council_context_layers"
+      ]
     },
     {
       "name": "Park extents",
@@ -2616,7 +3257,11 @@
       "used_for": "property tenure",
       "section": "Land, boundaries and context",
       "on_page": true,
-      "group": "Auckland Council, all CC BY 4.0:"
+      "group": "Auckland Council, all CC BY 4.0:",
+      "url": "https://www.arcgis.com/home/item.html?id=3135043373ba48b7a9b5240370cb53ac",
+      "sources": [
+        "auckland_council_context_layers"
+      ]
     },
     {
       "name": "Impervious surfaces 2017 and land cover 2017",
@@ -2629,7 +3274,11 @@
       "used_for": "paving under crowns (stormwater and cooling estimates)",
       "section": "Land, boundaries and context",
       "on_page": true,
-      "group": "Auckland Council, all CC BY 4.0:"
+      "group": "Auckland Council, all CC BY 4.0:",
+      "url": "https://www.arcgis.com/home/item.html?id=3b8a6d1d29224763b41242a102d71fd2",
+      "sources": [
+        "auckland_council_context_layers"
+      ]
     },
     {
       "name": "Stormwater assets",
@@ -2642,7 +3291,11 @@
       "used_for": "stormwater context",
       "section": "Land, boundaries and context",
       "on_page": true,
-      "group": "Auckland Council, all CC BY 4.0:"
+      "group": "Auckland Council, all CC BY 4.0:",
+      "url": "https://www.arcgis.com/home/item.html?id=cdea334c7ba9498c89b70977569007d7",
+      "sources": [
+        "auckland_council_context_layers"
+      ]
     },
     {
       "name": "Flood plains",
@@ -2655,7 +3308,11 @@
       "used_for": "stormwater context",
       "section": "Land, boundaries and context",
       "on_page": true,
-      "group": "Auckland Council, all CC BY 4.0:"
+      "group": "Auckland Council, all CC BY 4.0:",
+      "url": "https://www.arcgis.com/home/item.html?id=0d50200579364e0bb6cda2be0893fc8b",
+      "sources": [
+        "auckland_council_context_layers"
+      ]
     },
     {
       "name": "Flood prone areas and overland flow paths",
@@ -2668,7 +3325,11 @@
       "used_for": "stormwater estimates (runoff coefficient in flood prone areas)",
       "section": "Land, boundaries and context",
       "on_page": true,
-      "group": "Auckland Council, all CC BY 4.0:"
+      "group": "Auckland Council, all CC BY 4.0:",
+      "url": "https://www.arcgis.com/home/item.html?id=0be75c47bc1a4f28b9a7745a3eba5cbf",
+      "sources": [
+        "auckland_council_context_layers"
+      ]
     },
     {
       "name": "Predicted air temperature, November 2021 to March 2022",
@@ -2680,7 +3341,11 @@
       "used_for": "cooling index",
       "section": "Land, boundaries and context",
       "on_page": true,
-      "group": "Auckland Council, all CC BY 4.0:"
+      "group": "Auckland Council, all CC BY 4.0:",
+      "url": "https://www.arcgis.com/home/item.html?id=a63a3e36cecd49d7a743c175b69ac498",
+      "sources": [
+        "auckland_council_context_layers"
+      ]
     },
     {
       "name": "i-Tree Database (species growth form and mature size)",
@@ -2693,7 +3358,10 @@
       "used_for": "species growth form and reference height; benefit equations adapted",
       "note": "i-Tree® is a registered trademark. The Cooperative has not reviewed or endorsed ALTO.",
       "section": "Methods, models and reference values",
-      "on_page": true
+      "on_page": true,
+      "sources": [
+        "itree_database"
+      ]
     },
     {
       "name": "DINOv2",
@@ -4125,7 +4793,9 @@
       "url": "https://alto.org.nz",
       "code_url": "https://github.com/squirmen/alto",
       "used_for": "ALTO",
-      "on_page": true
+      "on_page": true,
+      "source": "alto",
+      "attribution": "ALTO, Better Places Lab, Te Pare School of Architecture and Planning, Waipapa Taumata Rau | University of Auckland."
     },
     {
       "name": "Mapillary street-level images",
@@ -4137,6 +4807,87 @@
       "used_for": "links from street-tree pages to a photograph and its date (image ID, date and distance kept; no photographs copied)",
       "section": "Street-level imagery",
       "on_page": true
+    },
+    {
+      "name": "Auckland Council 2025 street-tree scans",
+      "section": "Methods, models and reference values",
+      "provider": "Auckland Council",
+      "licensor": "Auckland Council",
+      "producer": "Auckland Council",
+      "licence": "© Auckland Council",
+      "licence_url": "https://www.aucklandcouncil.govt.nz/en/terms-and-conditions.html",
+      "attribution": "© Auckland Council.",
+      "url": "https://www.aucklandcouncil.govt.nz/en/terms-and-conditions.html",
+      "used_for": "trunk diameters from a model trained on the scans; the height correction fitted on the scans; genus suggestions shown as \"Possibly <genus> (model)\"; links from Council records to the crown at a scanned trunk; trunk positions from lean",
+      "permission": "The scans' own values for each tree are not published; models trained or fitted on them are published with this credit.",
+      "source": "council_street_tree_scans_2025",
+      "on_page": true,
+      "page_note": "on credits.html from tool 0.2.19"
+    },
+    {
+      "name": "Auckland Unitary Plan, chapters E15, E16, E17 and J1 (July 2026)",
+      "section": "Land, boundaries and context",
+      "provider": "Plans and Places, Auckland Council",
+      "licensor": "Auckland Council",
+      "producer": "Plans and Places, Auckland Council",
+      "licence": "© Auckland Council (Auckland Unitary Plan Operative in part)",
+      "licence_url": "https://www.aucklandcouncil.govt.nz/en/geospatial/council-open-data/user-licence-auckland-council-open-data.html",
+      "attribution": "Auckland Unitary Plan, chapters E15, E16, E17 and J1, Auckland Council.",
+      "url": "https://unitaryplan.aucklandcouncil.govt.nz/Images/Auckland%20Unitary%20Plan%20Operative/Chapter%20E%20Auckland-wide/1.%20Natural%20Resources/E15%20Vegetation%20management%20and%20biodiversity.pdf",
+      "used_for": "the tree protection rules behind protection labels (labels not published in this release)",
+      "sources": [
+        "aup_e15",
+        "aup_e16",
+        "aup_e17",
+        "aup_j1"
+      ],
+      "on_page": false,
+      "page_note": "on credits.html from tool 0.2.19"
+    },
+    {
+      "name": "Significant Ecological Areas Overlay",
+      "section": "Land, boundaries and context",
+      "provider": "Auckland Council",
+      "licensor": "Auckland Council",
+      "producer": "Plans and Places, Auckland Council",
+      "licence": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Plans and Places, Auckland Council.",
+      "url": "https://www.arcgis.com/home/item.html?id=b40f8baea5ce4e348e339a2d7d367b8b",
+      "used_for": "the tree protection rules behind protection labels (labels not published in this release)",
+      "source": "aup_sea_overlay",
+      "on_page": false,
+      "page_note": "on credits.html from tool 0.2.19"
+    },
+    {
+      "name": "Indicative Coastline",
+      "section": "Land, boundaries and context",
+      "provider": "Auckland Council",
+      "licensor": "Auckland Council",
+      "producer": "Plans and Places, Auckland Council",
+      "licence": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Plans and Places, Auckland Council.",
+      "url": "https://www.arcgis.com/home/item.html?id=43d548daf86c4fe6af42d710fe590cd2",
+      "used_for": "the tree protection rules behind protection labels (labels not published in this release)",
+      "source": "auckland_council_indicative_coastline",
+      "on_page": false,
+      "page_note": "on credits.html from tool 0.2.19"
+    },
+    {
+      "name": "Stormwater Watercourse",
+      "section": "Land, boundaries and context",
+      "provider": "Auckland Council",
+      "licensor": "Auckland Council",
+      "producer": "Healthy Waters, Auckland Council",
+      "licence": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Healthy Waters, Auckland Council.",
+      "url": "https://www.arcgis.com/home/item.html?id=0ecd434661f74bf980e940cf6f699c99",
+      "used_for": "the tree protection rules behind protection labels (labels not published in this release)",
+      "source": "auckland_council_stormwater_watercourse",
+      "on_page": false,
+      "page_note": "CR1 minimum item streams (integration ruling R3); on credits.html with the protection labels"
     }
   ],
   "licence_notice": {
@@ -4243,7 +4994,9 @@
     },
     "sentence": "A retrain on the Council register's species did not meet its pre-registered test; release 6.4 keeps the release 6 growth-form model.",
     "methods": "v64-methods.html",
-    "result": "v64-methods.html#retrain"
+    "result": "v64-methods.html#retrain",
+    "outcome_v65": "held",
+    "note_v65": "Growth form from the new model: held for a later release."
   },
   "register": {
     "source": "council_tree_register_geomaps",
@@ -4374,5 +5127,448 @@
       "method_id": "growth_form_v6_A2_C1or_A2robust"
     },
     "note": "v64_changes, v64_unchanged, v64_limits and v64_deferred state what the methods page states; every number in them is on v64-methods.html (verify_v64)."
+  },
+  "alto_core": {
+    "seal": "alto_core-0.1.0-7214ac468d35",
+    "seal_sha256": "7214ac468d3543bb062e1c186b128185498b36b935b68d63d8ce79cfeca4635f",
+    "tar_sha256": "d6fb5c4a71bc9129f2f7a08e9b9c4636650007b1815f930e8fd472fa15fa66e1",
+    "profile_sha256": "bf2d6ba1bd6c944e1709d79e20e304c1def6a4453049cd531671842bc1acfeda",
+    "profile_file_sha256": "0837500172d71a022c16a3d622e4571e20c61c9b5609a001132459ebd73635f3",
+    "fits_copy": {
+      "sha256": "212583846cdab47564fb77e06fc6ce95365c631dfd3147ecd3c73b8e986befec",
+      "merged_sha256": "5a9ca02f18912fc3fff3296d6b7418fb410d9aa3f59f329d83de0f2edbf4433a",
+      "fitted_entries": [
+        "attributes.dbh_model",
+        "attributes.dbh_model.fold0",
+        "attributes.dbh_model.fold1",
+        "attributes.dbh_model.fold2",
+        "attributes.dbh_model.fold3",
+        "attributes.dbh_model.fold4",
+        "attributes.genus_display_threshold",
+        "attributes.genus_display_threshold.fold0",
+        "attributes.genus_display_threshold.fold1",
+        "attributes.genus_display_threshold.fold2",
+        "attributes.genus_display_threshold.fold3",
+        "attributes.genus_display_threshold.fold4",
+        "attributes.genus_model",
+        "attributes.genus_model.fold0",
+        "attributes.genus_model.fold1",
+        "attributes.genus_model.fold2",
+        "attributes.genus_model.fold3",
+        "attributes.genus_model.fold4",
+        "attributes.genus_thresholds",
+        "attributes.height_offset",
+        "attributes.height_offset.fold0",
+        "attributes.height_offset.fold1",
+        "attributes.height_offset.fold2",
+        "attributes.height_offset.fold3",
+        "attributes.height_offset.fold4",
+        "attributes.lean_model",
+        "attributes.lean_model.fold0",
+        "attributes.lean_model.fold1",
+        "attributes.lean_model.fold2",
+        "attributes.lean_model.fold3",
+        "attributes.lean_model.fold4",
+        "link.auto_margin"
+      ]
+    },
+    "profile_ruling": "P5 (integration round 2, 12 Nov 2026); Q1 (round 3) for its history",
+    "core_inputs_sha256": "cb0e058fb143520fa72869e0a67f4f2fc41bcad10b571ce4a221b8fadc2c0d0e",
+    "supplementary_seal": {
+      "id": "alto_core-0.1.0-f7aa3a7ec930",
+      "seal_sha256": "f7aa3a7ec930e004b7962f9b7e1dcd0a17c836181e366913f8eda70354acc017",
+      "tar_sha256": "f99fa9e09b5a3af9e5050f72b6a94efd26062aceb14229577499e4ec0529b60b",
+      "rule_check_sha256": "a2665da8b8bbc1b00dad450cab9083e229280e6856b4d889462c2ebdeb46f9b7",
+      "scope": "height evidence (HB) only",
+      "used_by_public_unit": true
+    },
+    "registry_tools": {
+      "id": "registry_tools-226b27716cde",
+      "tar_sha256": "8377208923aaafe722c11e1ce5f75ee273283056ab5ea5573b8af45fe4e1a8a8"
+    },
+    "units": {
+      "dbh_v65.genus_withheld": [
+        "attributes.dbh_gbm@2"
+      ],
+      "dbh_v65.public_genus": [
+        "attributes.dbh_gbm@2"
+      ],
+      "height_evidence": [
+        "attributes.height_evidence@1"
+      ],
+      "height_v65": [
+        "attributes.height_offset@2",
+        "attributes.chm_epochs@1"
+      ],
+      "lean": [
+        "attributes.lean@1"
+      ],
+      "links_v65.verified_scan": [
+        "link.merge@1",
+        "link.tiers@3.1"
+      ],
+      "sm1.display": [
+        "attributes.genus@1",
+        "attributes.genus_chips@1"
+      ]
+    }
+  },
+  "layer_outcomes": {
+    "sha256": "d68962866a34bd24dbc6d1ce59b92a54c17e492eca0b6dbb53ca6fed8e9820a2",
+    "units": {
+      "benefits": "held",
+      "corrections.outline": "public",
+      "dbh_v65.genus_withheld": "public",
+      "dbh_v65.public_genus": "public",
+      "height_evidence": "public",
+      "height_v65": "public",
+      "lean": "public",
+      "links_v65.auto": "internal",
+      "links_v65.duplicate_flags": "internal",
+      "links_v65.other_tiers": "internal",
+      "links_v65.verified_scan": "public",
+      "protection": "held",
+      "sg1.growth_form": "held",
+      "sm1.display": "public",
+      "species_v65.precedence": "internal",
+      "species_v65.s3_mapping": "internal",
+      "splits.automatic": "held",
+      "tool:data_request": "held",
+      "tool:date_selection": "held",
+      "tool:filters": "held",
+      "tool:reports": "held",
+      "ts.status_labels": "public"
+    }
+  },
+  "v65_changes": [
+    "Council records are checked against the Auckland Council 2025 street-tree scans: 14,594 records are linked to the crown at their scanned trunk (4,497 links change: 3,126 records are relinked and 1,371 gain a link). Every other record keeps its release 6.4 link. A scanned record outside every crown has its own marker at the Council's recorded position; a new link that would go to an object under 3 m with no tree number goes to review instead.",
+    "Two accepted corrections change crown outlines: C00356 joins two crowns into one, tree TZKFEPJM (T9AT8MQP is merged into it); C00357 adds a crown, outlined from the 2024 LiDAR and accepted on review, for a small tree that had none, and the new crown takes a new tree number.",
+    "The accepted link to the New Zealand Tree Register (AR/0807, coast redwood, tree T96A7PZY) is now in the corrections ledger.",
+    "57 accepted KYTE visits answer \"Still standing?\". A gone, stump, dead or replaced report adds a status label with the source KYTE and the visit month; it removes no marker, link or number.",
+    "Trunk diameters of 22,235 trees come from a model trained on the Auckland Council 2025 street-tree scans (credited to Auckland Council).",
+    "Listed heights of 42,322 trees carry a correction fitted on the Auckland Council 2025 street-tree scans; the raw height stays in the data.",
+    "122,446 street and park trees with no recorded species show a genus suggestion, \"Possibly <genus> (model)\", from a model trained on the Auckland Council 2025 street-tree scans.",
+    "The height check gains the rule structure. A rule on the 2024 laser data proposed 171 trees whose listed height may rest on returns from a building or other structure; each was reviewed on its laser returns and the aerial photo, and the 133 judged not to be the tree are marked not plausible. Each keeps its marker and number, and is left out of comparisons, maxima, the property's tallest tree, estimates and totals; the raw height stays in the data.",
+    "The Auckland Council 2025 street-tree scans are credited to Auckland Council for every output trained or fitted on them (trunk diameters from a model trained on the scans; the height correction fitted on the scans; genus suggestions shown as \"Possibly <genus> (model)\"; links from Council records to the crown at a scanned trunk; trunk positions from lean); the scans' own values for each tree are not published."
+  ],
+  "v65_unchanged": [
+    "The Council register is release 6.4's copy, retrieved 18 Oct 2026 (392,671 records); each record keeps its licence (council_licence).",
+    "Schedule 10: the 3,570 protected trees are unchanged. The Council register's Protected, Notable and Heritage fields are kept as supplied in the full record; they are not Schedule 10 status.",
+    "iNaturalist records and Mapillary images on tree pages carry over by tree number.",
+    "PM2.5 removal and the cooling index stay in the full record and unpublished, as in release 6.3.",
+    "Growth form is the release 6 model's; the new growth-form model is held.",
+    "Each tree's species comes from the same sources, in the same order, as in release 6.4.",
+    "The benefit estimates are release 6.4's, except on the crowns the two outline corrections change, which are valued with release 6.4's method, and on the trees the height check now marks not plausible with the rule structure, which carry none; a record without a crown carries no estimates."
+  ],
+  "v65_limits": [
+    "Council register information is indicative (GeoMaps terms). Owner and status labels are the Council's own. The Council has not reviewed or endorsed ALTO's estimates.",
+    "\"Council record updated\" is the date the Council last edited the record.",
+    "The June and October copies are paired by position and genus within 10 m: the Council's legacy IDs (ACCT, NSCC) have no published crosswalk to SAP IDs.",
+    "Links are estimates: medium links are shown as probable, and a record the linker left between crowns is counted separately.",
+    "A Council planting date is shown only between 1901 and 18 Oct 2026 (52,375 records); other records read \"planting date not recorded\".",
+    "The growth-form model's call is a separate \"(model)\" line; species from records lead.",
+    "A trunk diameter from the model is an estimate, not a measurement.",
+    "A corrected height is an estimate from the LiDAR and the fit.",
+    "A genus suggestion is a model's call, shown as \"Possibly <genus> (model)\" apart from the species records.",
+    "A flagged marker that is a real small tree stays out of the totals until a corrected height is public.",
+    "A link checked against the scans rests on a scanned trunk at the crown; the scans' positions and values stay internal."
+  ],
+  "v65_deferred": [
+    "Planting dates estimated from aerial photographs: held for release 6.6.",
+    "A refreshed register: this release uses the copy retrieved on 18 Oct 2026; a refresh waits for the Council's update schedule or endpoint.",
+    "The research data intake pilot.",
+    "Reviewed iNaturalist matches as training labels: no model in this release trains on them.",
+    "The benefit class of a recorded species, PM2.5 removal and the cooling index.",
+    "Clump group markers.",
+    "The contributions block, and trunk calibration from field measurements.",
+    "Public protection zones.",
+    "Public dead-or-gone checks from the Council's 2025 street-tree scans.",
+    "The DPS class-sheet readings stay out until the circumference and diameter readings are sorted.",
+    "43 species corrections from the review workbench (31 accepted, 12 proposed).",
+    "19 other proposed ledger events, not yet accepted: 8 record links, 8 outline changes and 3 crown merges.",
+    "LiDAR height uncertainty by genus.",
+    "A public cross-check of the benefit estimates against the Council's 2025 street-tree scans.",
+    "Property summaries for parcels whose trees changed in this release: they show the earlier figures.",
+    "Public species names from the Council's 2025 street-tree scans, until the Council's written permission.",
+    "Proposed corrections that would change crown outlines, waiting for review: C00020, C00358 and C00361.",
+    "Links from the review workbench that file KYTE visits on crowns: C00427, C00428, C00429 and C00430.",
+    "The new order of species sources: not in this release.",
+    "The species name mapping table: internal until the Council's written permission.",
+    "Growth form from the new model: held for a later release.",
+    "Automatic links from the new link method: held for a later release.",
+    "Other new link tiers: not in this release (workbench only).",
+    "Duplicate flags on Council records: held for a later release.",
+    "Automatic splits of merged crowns: held for a later release.",
+    "Protection labels: held for a later release.",
+    "i-Tree NZ benefits, and benefits from the new trunk diameters: held for a later release.",
+    "The data-request process: held for a later release.",
+    "Reports: held for a later release.",
+    "Date selection: held for a later release.",
+    "Filters: held for a later release.",
+    "A crosswalk from the Council's legacy IDs (ACCT, NSCC) to SAP IDs, which has been asked of the Council; pairing stays by position.",
+    "A palm detector retrained on new boxes, with its metro rerun: it needs box labels.",
+    "Joining a June record-only marker to a crown where the October position suggests the same tree: such markers are labelled and queued for review and KYTE; trees are joined only through the corrections ledger.",
+    "The Council register's \"Protected\", \"Notable\" and \"Heritage\" fields as a protection status: they are kept as supplied in the full record, and ALTO's protected list stays the 3,570 Schedule 10 markers.",
+    "A map growth-form filter by recorded species.",
+    "Matching iNaturalist records and Mapillary images to the new record markers: their tree-page data carries over by tree number only.",
+    "Crowns drawn from Council records, and re-segmented crowns.",
+    "Species maxima and notable facts recomputed on the new data: held for a later release; the published ones are carried unchanged."
+  ],
+  "v65_deferred_items": [
+    {
+      "id": "planting_dates",
+      "text": "Planting dates estimated from aerial photographs: held for release 6.6.",
+      "unit": null
+    },
+    {
+      "id": "register_refresh",
+      "text": "A refreshed register: this release uses the copy retrieved on 18 Oct 2026; a refresh waits for the Council's update schedule or endpoint.",
+      "unit": null
+    },
+    {
+      "id": "research_intake",
+      "text": "The research data intake pilot.",
+      "unit": null
+    },
+    {
+      "id": "inat_training",
+      "text": "Reviewed iNaturalist matches as training labels: no model in this release trains on them.",
+      "unit": null
+    },
+    {
+      "id": "benefit_class",
+      "text": "The benefit class of a recorded species, PM2.5 removal and the cooling index.",
+      "unit": null
+    },
+    {
+      "id": "clump_markers",
+      "text": "Clump group markers.",
+      "unit": null
+    },
+    {
+      "id": "contributions",
+      "text": "The contributions block, and trunk calibration from field measurements.",
+      "unit": null
+    },
+    {
+      "id": "protection_zones",
+      "text": "Public protection zones.",
+      "unit": null
+    },
+    {
+      "id": "scans_dead_checks",
+      "text": "Public dead-or-gone checks from the Council's 2025 street-tree scans.",
+      "unit": null
+    },
+    {
+      "id": "dps_sheets",
+      "text": "The DPS class-sheet readings stay out until the circumference and diameter readings are sorted.",
+      "unit": null
+    },
+    {
+      "id": "species_corrections_43",
+      "text": "43 species corrections from the review workbench (31 accepted, 12 proposed).",
+      "unit": null
+    },
+    {
+      "id": "proposed_events",
+      "text": "19 other proposed ledger events, not yet accepted: 8 record links, 8 outline changes and 3 crown merges.",
+      "unit": null
+    },
+    {
+      "id": "height_uncertainty",
+      "text": "LiDAR height uncertainty by genus.",
+      "unit": null
+    },
+    {
+      "id": "benefits_xcheck",
+      "text": "A public cross-check of the benefit estimates against the Council's 2025 street-tree scans.",
+      "unit": null
+    },
+    {
+      "id": "property_summaries",
+      "text": "Property summaries for parcels whose trees changed in this release: they show the earlier figures.",
+      "unit": null
+    },
+    {
+      "id": "scans_species_names",
+      "text": "Public species names from the Council's 2025 street-tree scans, until the Council's written permission.",
+      "unit": null
+    },
+    {
+      "id": "ledger_named",
+      "text": "Proposed corrections that would change crown outlines, waiting for review: C00020, C00358 and C00361.",
+      "unit": null
+    },
+    {
+      "id": "kyte_identity_links",
+      "text": "Links from the review workbench that file KYTE visits on crowns: C00427, C00428, C00429 and C00430.",
+      "unit": null
+    },
+    {
+      "id": "species_precedence",
+      "text": "The new order of species sources: not in this release.",
+      "unit": "species_v65.precedence"
+    },
+    {
+      "id": "s3_mapping",
+      "text": "The species name mapping table: internal until the Council's written permission.",
+      "unit": "species_v65.s3_mapping"
+    },
+    {
+      "id": "growth_form",
+      "text": "Growth form from the new model: held for a later release.",
+      "unit": "sg1.growth_form"
+    },
+    {
+      "id": "auto_links",
+      "text": "Automatic links from the new link method: held for a later release.",
+      "unit": "links_v65.auto"
+    },
+    {
+      "id": "other_link_tiers",
+      "text": "Other new link tiers: not in this release (workbench only).",
+      "unit": "links_v65.other_tiers"
+    },
+    {
+      "id": "duplicate_flags",
+      "text": "Duplicate flags on Council records: held for a later release.",
+      "unit": "links_v65.duplicate_flags"
+    },
+    {
+      "id": "auto_splits",
+      "text": "Automatic splits of merged crowns: held for a later release.",
+      "unit": "splits.automatic"
+    },
+    {
+      "id": "protection_labels",
+      "text": "Protection labels: held for a later release.",
+      "unit": "protection"
+    },
+    {
+      "id": "benefits",
+      "text": "i-Tree NZ benefits, and benefits from the new trunk diameters: held for a later release.",
+      "unit": "benefits"
+    },
+    {
+      "id": "tool_data_request",
+      "text": "The data-request process: held for a later release.",
+      "unit": "tool:data_request"
+    },
+    {
+      "id": "tool_reports",
+      "text": "Reports: held for a later release.",
+      "unit": "tool:reports"
+    },
+    {
+      "id": "tool_date_selection",
+      "text": "Date selection: held for a later release.",
+      "unit": "tool:date_selection"
+    },
+    {
+      "id": "tool_filters",
+      "text": "Filters: held for a later release.",
+      "unit": "tool:filters"
+    },
+    {
+      "id": "sap_crosswalk",
+      "text": "A crosswalk from the Council's legacy IDs (ACCT, NSCC) to SAP IDs, which has been asked of the Council; pairing stays by position.",
+      "unit": null
+    },
+    {
+      "id": "palm_retrain",
+      "text": "A palm detector retrained on new boxes, with its metro rerun: it needs box labels.",
+      "unit": null
+    },
+    {
+      "id": "june_marker_join",
+      "text": "Joining a June record-only marker to a crown where the October position suggests the same tree: such markers are labelled and queued for review and KYTE; trees are joined only through the corrections ledger.",
+      "unit": null
+    },
+    {
+      "id": "register_fields_status",
+      "text": "The Council register's \"Protected\", \"Notable\" and \"Heritage\" fields as a protection status: they are kept as supplied in the full record, and ALTO's protected list stays the 3,570 Schedule 10 markers.",
+      "unit": null
+    },
+    {
+      "id": "growth_form_filter",
+      "text": "A map growth-form filter by recorded species.",
+      "unit": null
+    },
+    {
+      "id": "inat_mapillary_markers",
+      "text": "Matching iNaturalist records and Mapillary images to the new record markers: their tree-page data carries over by tree number only.",
+      "unit": null
+    },
+    {
+      "id": "crowns_from_records",
+      "text": "Crowns drawn from Council records, and re-segmented crowns.",
+      "unit": null
+    },
+    {
+      "id": "species_maxima",
+      "text": "Species maxima and notable facts recomputed on the new data: held for a later release; the published ones are carried unchanged.",
+      "unit": null
+    }
+  ],
+  "v65_methods": {
+    "page": "v65-methods.html",
+    "url": "https://alto.org.nz/v65-methods.html",
+    "tool_version": "0.2.19",
+    "terms": "https://alto.org.nz/terms.html",
+    "sections": [
+      "the register: retrieval, records and statuses",
+      "links checked against the Auckland Council 2025 street-tree scans",
+      "corrections that change crown outlines",
+      "Still standing? results from KYTE",
+      "the trunk-diameter model",
+      "the height correction",
+      "genus suggestions (model)",
+      "the height evidence flag",
+      "tree numbers",
+      "held for the next release",
+      "limits",
+      "credits"
+    ],
+    "wording": {
+      "trunk": "Trunk diameter at 1.4 m; measured 1.4 m above the ground (on a slope, from mid-slope)",
+      "council_update": "Council record updated",
+      "tree_page_credit": "Auckland Council tree register (GeoMaps), retrieved 18 Oct 2026. Information sourced from Auckland Council and subject to copyright.",
+      "scans_credit": "Auckland Council 2025 street-tree scans (Auckland Council)",
+      "genus_suggestion": "Possibly <genus> (model)",
+      "structure": "structure: the highest laser returns inside the outline are set apart from the tree's own returns, shaped like a structure, with building returns beside them"
+    },
+    "credit": {
+      "name": "Auckland Council 2025 street-tree scans",
+      "source": "council_street_tree_scans_2025",
+      "outputs": [
+        "dbh_v65",
+        "height_offset",
+        "S",
+        "SM1",
+        "verified_scan",
+        "lean"
+      ],
+      "used_for": [
+        "trunk diameters from a model trained on the scans",
+        "the height correction fitted on the scans",
+        "genus suggestions shown as \"Possibly <genus> (model)\"",
+        "links from Council records to the crown at a scanned trunk",
+        "trunk positions from lean"
+      ],
+      "per_tree_values": "not published",
+      "note": "Decision 1: every output trained or fitted on the Greehill scans is credited to the Council."
+    },
+    "note": "v65_changes, v65_unchanged, v65_limits and v65_deferred state what the methods page states; every number in them is on v65-methods.html.",
+    "height_evidence": {
+      "rule": "structure",
+      "level": "implausible",
+      "plain_words": "The height check marks a listed height as not plausible (rule structure) when the highest laser returns inside the outline are set apart from the tree's own returns, shaped like a structure, with building returns beside them.",
+      "candidates": 171,
+      "flagged": 133,
+      "flagged_trees": 133,
+      "counts_note": "candidates: trees the rule proposed, each reviewed on a card; flagged_trees: those answered \"Not a tree\"; flagged: their crowns",
+      "rule_file": "docs/v65/HB_RULE_FROZEN.json"
+    }
   }
 }

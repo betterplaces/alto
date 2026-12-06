@@ -5,7 +5,7 @@
  * ships with the data. Both are shown together as "Data v6.3 · Tool v0.2.18". See VERSIONING.md. */
 (function(root){
   'use strict';
-  const TOOL={name:'ALTO',version:'0.2.18',released:null,status:'prototype',
+  const TOOL={name:'ALTO',version:'0.2.19',released:null,status:'prototype',
     repository:'https://github.com/squirmen/alto'};
   const LAB={name:'Better Places Lab',url:'https://betterplaces.blogs.auckland.ac.nz',
     affiliation:'Te Pare School of Architecture and Planning, Waipapa Taumata Rau | University of Auckland'};

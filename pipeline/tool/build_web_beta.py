@@ -28,10 +28,12 @@ REPO = Path(__file__).resolve().parents[2]
 WEB = REPO / 'web'
 # Files the live site already serves from its root, or that describe a data release.
 SKIP = {'release-metadata.json', 'v5-methods.html', 'v51-methods.html', 'v52-methods.html', 'v6-methods.html', 'v61-methods.html', 'v62-methods.html', 'v63-methods.html',
-        'v64-methods.html', 'methods.html', 'methods-index.js', 'how-alto-is-made.html', 'htaccess.example'}
+        'v64-methods.html', 'v65-methods.html', 'methods.html', 'methods-index.js', 'how-alto-is-made.html', 'htaccess.example'}
 PAGES = ('index.html', 'tree.html', 'maxima.html')
 METHODS_PAGES = ('v5-methods.html', 'v51-methods.html', 'v52-methods.html', 'v6-methods.html', 'v61-methods.html', 'v62-methods.html', 'v63-methods.html',
-                 'v64-methods.html', 'methods.html', 'how-alto-is-made.html')
+                 'v64-methods.html', 'v65-methods.html', 'methods.html', 'how-alto-is-made.html')
+# The fill script of each page written ahead of its data (tool 0.2.19 adds release 6.5's).
+FILL_SCRIPT = {'v64-methods.html': 'pipeline/tool/fill_v64_methods.py', 'v65-methods.html': 'pipeline/tool/fill_v65_methods.py'}
 # A methods page written ahead of its data release holds placeholders for the numbers its phases measure (data-pending;
 # pipeline/tool/fill_v64_methods.py fills them from the release's own outputs). The public build refuses such a page.
 PENDING_PLACEHOLDER = re.compile(r'<\w+\s[^>]*\sdata-pending[\s>=]')
@@ -200,7 +202,7 @@ live map (for example `https://<site>/{out.name}/`). Nothing outside `{out.name}
    derived folder in this build with `species_maxima` (otherwise it says they are not published for this release);
    About links it. A tree page such as `/{base}tree.html?id=TSG2SSKH` shows "Maximum · …" under the name and the
    Recognition block; the map's Filters › Sources › Species maxima rings those trees.
-5. Browser console: no errors; the pages {'do not carry' if public else 'carry'} `noindex`.{chr(10)+'6. `/v6-methods.html`, `/v61-methods.html`, `/v62-methods.html`, `/v63-methods.html` and `/v64-methods.html`: the release 6, 6.1, 6.2, 6.3 and 6.4 methods pages on the methods template.' if public else ''}
+5. Browser console: no errors; the pages {'do not carry' if public else 'carry'} `noindex`.{chr(10)+'6. `/v6-methods.html`, `/v61-methods.html`, `/v62-methods.html`, `/v63-methods.html`, `/v64-methods.html` and `/v65-methods.html`: the release 6, 6.1, 6.2, 6.3, 6.4 and 6.5 methods pages on the methods template.' if public else ''}
 
 ## Undo
 
@@ -384,7 +386,7 @@ def main():
                 html = HELD_PARAGRAPH.sub('', p.read_text())
                 left = len(PENDING_PLACEHOLDER.findall(html))
                 if left and not a.allow_pending_methods:
-                    sys.exit(f'{name} still holds numbers to fill (data-pending): run pipeline/tool/fill_v64_methods.py with the release\'s '
+                    sys.exit(f'{name} still holds numbers to fill (data-pending): run {FILL_SCRIPT.get(name, "pipeline/tool/fill_v64_methods.py")} with the release\'s '
                              'metadata first (or --allow-pending-methods for a preview that is never uploaded)')
                 if left:
                     methods_pending[name] = left

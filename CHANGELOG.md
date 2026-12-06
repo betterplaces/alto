@@ -5,6 +5,36 @@ Two sections: the **Tool** (the interface, semantic versions) and the **Data** (
 
 ## Tool
 
+### 0.2.19 (6 December 2026)
+
+Reads data release 6.5's new datasets, and reads releases 6.4 and 6.3 as 0.2.18 did (checked record by record against
+0.2.18's rendering). It went live with release 6.5 on 6 December 2026. A new line shows only where a tree's full record
+holds its dataset; a value outside the listed words shows nothing.
+
+- Trunk diameter (`dbh_v65`): release 6.5's estimate with its likely range (8 in 10 trees), and a flag with its reasons
+  outside the range the model was fitted on. A field measurement or an accepted KYTE tape reading stays first.
+- Height (`height_v65`): "Height as surveyed (2024 LiDAR)", with a corrected height, its likely range (9 in 10) and its
+  basis beside it. Comparisons, maxima, checks and totals keep the surveyed height.
+- A height whose highest LiDAR returns are a structure (`checks_v65`, rule `structure`): "Listed height is not this
+  tree's", with no height-based estimate.
+- New lines: "Record and crown link", "Tree numbers" (merged, split and newly drawn trees), "Still standing?" (KYTE
+  ground visits, by month) and "Genus suggested by the aerial-photo model" (a machine-learning suggestion with its
+  score band).
+- Trunk position (`tree_position_v65`): a marker at the estimated trunk with its uncertainty circle, only in a release
+  where lean is public.
+- Records left between crowns (`record_candidates`): the badge names the nearby crowns, a "Nearby crowns" line gives
+  their distances, and each of those crowns' pages says "Another Council record here". Nothing is linked or merged.
+- A merged or retired tree number shows and opens the tree that took its place.
+- The kind of each value (measured, from a record, modelled, derived, from ALTO's registry) in its pop-over.
+- Sources and credits: a row for the Auckland Council 2025 street-tree scans, listed once release 6.5 is live.
+- `v65-methods.html`, linked from the methods index, the overview and every methods page once release 6.5 is live. Its
+  numbers are filled from the release's outputs (`pipeline/tool/fill_v65_methods.py`).
+- The map's site menu lists Tree of the Week.
+- Planting dates from aerial photographs are held for release 6.6.
+
+Tests: `test_release_v65.cjs` on a synthetic v6.5 fixture (`make_v65_fixture.cjs`) and on 0.2.18's rendering of the
+v6.4 and v6.3 records (`snapshot_records.cjs`), `test_fill_v65_methods.py`, and the updated tool tests.
+
 ### 0.2.18 (2 November 2026)
 
 Reads data release 6.4 (Auckland Council's tree register, October 2026) and still reads release 6.3; it goes live before
@@ -809,6 +839,36 @@ evidence summary, full research record, 3D tree forms, ground evidence from KYTE
 panel, land filter, Council recorded positions layer (v5.2).
 
 ## Data
+
+### v6.5 (6 November 2026)
+<!-- from-release 6.5: the published changelog lists this entry once release 6.5 is live (web/release-gate.js) -->
+
+Live from 6 December 2026 (`20261106-v6.5`). New models and checks use the Auckland Council 2025 street-tree scans,
+credited to Auckland Council; the scans' own values for each tree are not published.
+
+- Record links: 14,594 Council records are linked to the crown at their scanned trunk (3,126 relinked, 1,371 newly
+  linked). Every other record keeps its release 6.4 link.
+- Two accepted corrections change crown outlines: C00356 joins two crowns into one, and C00357 adds a crown, with a new
+  tree number, for a small tree that had none. A merged number opens the tree it joined.
+- 57 accepted KYTE visits answer "Still standing?". A gone, stump, dead or replaced report adds a label with the visit
+  month; it removes no marker, link or number.
+- Trunk diameters from a model trained on the scans (22,235 estimates).
+- Corrected heights, fitted on the scans (42,322 corrections). The raw height stays in the data.
+- Genus suggestions, "Possibly <genus> (model)", for 122,446 street and park trees with no recorded species.
+- Trunk positions from lean, fitted on the scans: a marker at the estimated trunk with its uncertainty circle.
+- The height check gains the rule `structure`: of 171 trees proposed and reviewed, the 133 judged not to be the tree
+  are marked not plausible and left out of comparisons, maxima, estimates and totals.
+- The kind of each value (measured, from a record, modelled, derived) in the full record (`provenance`).
+- Unchanged: the Council register copy of 18 Oct 2026, the 3,570 Schedule 10 trees, the species sources and their
+  order, growth form, and the benefit estimates (apart from the two corrected crowns and the structure-flagged trees).
+  Every release 6.4 tree number continues.
+
+Held for later releases: property summaries for parcels whose trees changed in this release (they show the earlier
+figures); planting dates from aerial photographs (release 6.6); the new growth-form model; i-Tree NZ benefits and
+benefits from the new trunk diameters; species names from the scans, until the Council's written permission; 43
+species corrections from the review workbench and 19 other proposed ledger events. The methods page lists every held item.
+Tool: 0.2.19. Method: the release 6.5 methods page as published (`docs/v65/v65-methods.published.html`; its
+unfilled source is `web/v65-methods.html`) and `docs/data-dictionary.md` in the repository.
 
 ### v6.4 (19 October 2026)
 <!-- from-release 6.4: the published changelog lists this entry once release 6.4 is live (web/release-gate.js) -->

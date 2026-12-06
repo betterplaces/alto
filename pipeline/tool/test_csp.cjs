@@ -68,6 +68,13 @@ else {
     assert.ok(refused&&/v64-methods\.html still holds numbers to fill/.test(refused),'public build: a methods page with numbers to fill is refused');
   }
   fs.rmSync(path.dirname(out),{recursive:true,force:true});
+  // Tool 0.2.19: release 6.5's page likewise, until fill_v65_methods.py has filled it from the release's outputs.
+  const out65=fs.mkdtempSync(path.join(os.tmpdir(),'alto-csp-'))+'/b',page65=fs.readFileSync(web+'v65-methods.html','utf8').replace(/<!--fill-held\n[\s\S]*?\n-->\n?/g,'');
+  if(/\sdata-pending[\s>=]/.test(page65)&&!/\sdata-pending[\s>=]/.test(page)){
+    let refused=null;try{execFileSync(py,[path.join(__dirname,'build_web_beta.py'),'--out',out65,'--version','0.0.0-test','--public','--site-root','.'],{stdio:'pipe'});}catch(e){refused=String(e.stderr||e.message);}
+    assert.ok(refused&&/v65-methods\.html still holds numbers to fill \(data-pending\): run pipeline\/tool\/fill_v65_methods\.py/.test(refused),'public build: release 6.5\'s page with numbers to fill is refused');
+  }
+  fs.rmSync(path.dirname(out65),{recursive:true,force:true});
 }
 if(py)for(const [label,args,root,channel] of [['public',['--public','--allow-pending-methods','--channel','release','--site-root','.'],'.','release'],['beta',['--channel','beta'],'..','beta']]){
   const out=fs.mkdtempSync(path.join(os.tmpdir(),'alto-csp-'))+'/b';

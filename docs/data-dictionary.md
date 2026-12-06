@@ -1,6 +1,6 @@
-# ALTO v6.3 full-record data dictionary
+# ALTO v6.5 full-record data dictionary
 
-Release: 20261017-v6.3.
+Release: 20261106-v6.5.
 
 Each tree profile exposes the datasets below. The schema gives their exact ordered fields. Blank means unavailable, not zero. All source IDs and original coordinates are retained.
 
@@ -24,11 +24,19 @@ Record-to-crown links (v5.2) are in `record_link`; `source_lon`/`source_lat` are
 
 **Schedule 10 and group areas** (v6.3): `schedule_entry` is the Schedule 10 entry whose Council point the tree holds, as the July 2026 schedule lists it; `group_area` places the map marker inside a Notable Group of Trees area (map features carry `grp`), which does not establish that the tree is one of the scheduled trees. `notes` holds a reviewer's note from the corrections ledger; `survey` the kauri survey's result codes; `trajectory_label` and `services_drawn` the canopy-history label and the estimates on the drawn crown.
 
-**Licences** (`licence`): every record keeps its source's licence; tree_details/schema.json `source_licences` gives it for each source_primary and credits.html lists every source. Records derived from OpenStreetMap: © OpenStreetMap contributors, available under the Open Database Licence 1.0 (https://opendatacommons.org/licenses/odbl/1-0/); see https://www.openstreetmap.org/copyright. They stay under the ODbL, ALTO's noncommercial terms do not apply to them, and exports that contain them carry its share-alike condition. Method: pipeline/base/scripts/fetch_osm_natural_trees.py (https://github.com/squirmen/alto).
+**Release 6.4** adds Council tree register record (October 2026) (`council_register`); June and October register records (`council_pair`); Council status (`council_status`); Record and crown link (October 2026 register) (`link_v64`); Counting (`counting`); Species of this tree (release 6.4) (`tree_species`); Checks re-run in release 6.4 (`checks_v64`); Council licence (`council_licence`). Every dataset release 6.3 published is kept, with its fields.
+
+**Licences** (`licence`, `council_licence`): every record keeps its source's licence; tree_details/schema.json `source_licences` gives it for each source_primary and credits.html lists every source. ALTO's own data are offered under ALTO's terms (https://alto.org.nz/terms.html). Auckland Council tree register fields remain © Auckland Council under the Council's terms; ALTO's own licences do not cover them. Each record from the October 2026 register carries `council_licence`: Information sourced from Auckland Council and subject to copyright. Used with the Council's permission. Records derived from OpenStreetMap: © OpenStreetMap contributors, available under the Open Database Licence 1.0 (https://opendatacommons.org/licenses/odbl/1-0/); see https://www.openstreetmap.org/copyright. They stay under the ODbL, ALTO's noncommercial terms do not apply to them, and exports that contain them carry its share-alike condition. Method: pipeline/base/scripts/fetch_osm_natural_trees.py (https://github.com/squirmen/alto).
+
+**Council register fields kept as supplied**: `council_protection_field` (the Council's ProtectionOther) and `council_heritage_field` (its HeritageStatus): as supplied; not Schedule 10 status. They are kept in the full record, are not displayed, and are not in ALTO's Protected count.
+
+**Trained-model credits** (`trained_on`): a value from a model trained or fitted on the Auckland Council 2025 street-tree scans carries the source id `council_street_tree_scans_2025` in `trained_on`; that source is credited to Auckland Council on credits.html. The scans' own values for each tree are not published.
+
+**Release 6.5** adds Trunk diameter estimate (release 6.5) (`dbh_v65`); Corrected height (release 6.5) (`height_v65`); Checks of release 6.5 (`checks_v65`); Record and crown link (release 6.5) (`link_v65`); Tree numbers: merges and new numbers (`lineage`); Still standing? (KYTE ground visits) (`status_labels`); Genus suggestion (model) (`genus_suggestion`); Trunk position (release 6.5) (`tree_position_v65`); Nearby crowns and Council records (`record_candidates`); Where each value comes from (`provenance`). Every dataset release 6.4 published is kept, with its fields.
 
 ## Original tree record
 
-Original source IDs, names and coordinates remain unchanged. See current crown and identity evidence for the v5 association. v6.3: species_common of the 1,205 kauri survey records reads Kauri; the result codes the name carried up to v6.2 are in the survey dataset (species_name_v62).
+Original source IDs, names and coordinates remain unchanged. See current crown and identity evidence for the v5 association. v6.3: species_common of the 1,205 kauri survey records reads Kauri; the result codes the name carried up to v6.2 are in the survey dataset (species_name_v62). v6.4: records of Auckland Council's October 2026 tree register (akl_tree_crg_*) carry source_primary council_tree_register_geomaps; source_tree_id is the SAP ID; the Council's OBJECTID is internal and not published.
 
 `record` → `trees`
 
@@ -36,7 +44,7 @@ Fields: `source_primary`, `source_object_id`, `source_tree_id`, `species_common_
 
 ## Current crown and record links
 
-Polygon containment, audited crown continuity (v5.1) and record-to-crown links (v5.2) associate source records with current crowns. A shared crown can contain several trees; original positions, identities and histories remain separate.
+Polygon containment, audited crown continuity (v5.1) and record-to-crown links (v5.2) associate source records with current crowns. A shared crown can contain several trees; original positions, identities and histories remain separate. v6.4: in members_json a kauri survey record's species_common reads Kauri, as in the record dataset since release 6.3; the survey's result codes are in the survey dataset.
 
 `identity` → `tree_identity_v5`
 
@@ -44,11 +52,11 @@ Fields: `seg_key`, `current_primary_tree_id`, `evidence_tier`, `link_role`, `cur
 
 ## Tree number (permanent ID)
 
-The permanent public number of the map tree this record belongs to (T + 6 Crockford base-32 characters + a Luhn mod 32 check character; never reused). role: marker (this record is the tree's map marker), member (a record on the tree's crown without its own marker) or merged (joined to the tree by a reviewer correction). Old IDs and crown keys resolve through data/tree_ids (see its schema.json). Link: https://alto.org.nz/tree/<number>.
+The permanent public number of the map tree this record belongs to (T + 6 Crockford base-32 characters + a Luhn mod 32 check character; never reused). role: marker (this record is the tree's map marker), member (a record on the tree's crown without its own marker) or merged (joined to the tree by a reviewer correction). Old IDs and crown keys resolve through data/tree_ids (see its schema.json). Link: https://alto.org.nz/tree/<number>. v6.4: where a record of the October 2026 register now stands for a crown a LiDAR detection stood for, the detection is a member and representative_tree_id names the record; no number changed. Release 6.5: crown_record, on a Council register record that stands for a LiDAR crown, is the crown's detection record. The crown, laser-return, LiDAR, outline, growth-form, trunk, root, service, benefit and size datasets on this record are copied from it, so the record shows its crown.
 
 `tree_number` → `tree_number_v61`
 
-Fields: `number`, `role`, `kind`, `status`, `representative_tree_id`, `minted_release`, `correction_id`.
+Fields: `number`, `role`, `kind`, `status`, `representative_tree_id`, `minted_release`, `correction_id`, `crown_record`.
 
 ## Current canopy dimensions
 
@@ -398,6 +406,62 @@ Result codes of this kauri survey record. p_agathidicida and p_cinnamomi read "r
 
 Fields: `survey`, `p_agathidicida`, `p_cinnamomi`, `soil_sample_result`, `species_name_v62`, `credit`, `caveat`.
 
+## Council tree register record (October 2026)
+
+The record as the Council supplied it, on records of the October 2026 register (akl_tree_crg_*): SAP ID, site, owner and status in the Council's words; the Latin and common names and their codes as recorded, with the accepted name beside them; origin and type as supplied. A Council planting date is given only when it falls between 1901 and 18 Oct 2026. "Council record updated" is the date the Council last edited the record. role: what the record is in ALTO (marker: a tree of its own; representative: it stands for a crown; member: on a tree another record stands for; status: a Council status on the tree).
+
+`council_register` → `council_register_v64`
+
+Fields: `sap_id`, `site`, `owner`, `status`, `status_class`, `latin_raw`, `latin_code`, `common_raw`, `common_code`, `accepted_name`, `accepted_kind`, `origin`, `tree_type`, `planted_on`, `planted_date_shown`, `council_record_updated`, `record_last_edited_utc`, `record_created_utc`, `sap_local_board`, `council_protection_field`, `council_heritage_field`, `functional_location`, `retrieved`, `role`, `role_basis`.
+
+## June and October register records
+
+A June 2026 register record and the October 2026 record paired with it one to one (within 10 m; the cost is the distance plus 5 m when the genera differ), on both records: the distance between them and whether they name the same species.
+
+`council_pair` → `council_june_pair_v64`
+
+Fields: `june_tree_id`, `october_record_id`, `distance_m`, `species_agree`, `name_agree`, `june_name_key`, `council_name_key`, `council_status`, `council_status_class`, `council_owner`.
+
+## Council status
+
+The status the Auckland Council tree register (October 2026) gives a record of this tree, in the Council's words. "Council record updated" is the date the Council last edited the record. ALTO keeps the tree and its record; a tree with a 2024 LiDAR crown stays a counted tree with its estimates.
+
+`council_status` → `tree_council_status_v64`
+
+Fields: `council_status`, `council_record_updated`, `sap_id`, `distance_m`, `name_agree`, `retrieved_text`, `crown_line`, `note`.
+
+## Record and crown link (October 2026 register)
+
+How an October 2026 register record was placed: outcome (linked_high, linked_medium shown as probable, needs_review between crowns, tree_no_crown, no_tree_found, outside_coverage, position_unusable, paired_june), the crown, the posterior and margin, and the distances to the crown edge and top; check_level, check_rules and check_note are the release 6.3 record and crown check on the link (rules r1-r3).
+
+`link_v64` → `council_link_v64`
+
+Fields: `outcome`, `link_class`, `seg_key`, `crown_set`, `posterior`, `margin`, `edge_distance_m`, `top_distance_m`, `june_tree_id`, `role`, `role_basis`, `check_level`, `check_rules`, `check_note`.
+
+## Counting
+
+On trees that are not counted as separate trees (nc which_crown or council_removed): they stay on the map with their numbers and labels and are counted separately from the tree total and the benefit totals.
+
+`counting` → `tree_marker_v64`
+
+Fields: `counted`, `nc`, `note`.
+
+## Species of this tree (release 6.4)
+
+On trees whose species changed in release 6.4 or carries a line: sp is the tree's species key (the first source that names one: an accepted correction, a protected or notable record, the October register, the June register, the NZ Tree Register, the kauri survey, OpenStreetMap); several_line, june_line ("Recorded in June 2026 as ...") and nztr_line ("NZ Tree Register records it as ...") are shown as written; sp_v63 is release 6.3's key. The growth-form model never names a species.
+
+`tree_species` → `tree_species_v64`
+
+Fields: `sp`, `sp_common`, `sp_kind`, `botanical_group`, `species_source`, `species_record_id`, `several_line`, `june_line`, `nztr_line`, `sp_v63`.
+
+## Checks re-run in release 6.4
+
+Height and record-and-crown checks release 6.4 re-ran where their inputs changed (the Pittosporum genus ceiling, a new species, a new accepted name), where the result changed: a height row (check "height") on every record of its tree, a record-and-crown row (check "link") on the record it checks. Where it is present, its level replaces the level in height_check and link_check, which keep release 6.3's rows as release 6.3 published them (level_v63).
+
+`checks_v64` → `tree_height_check_v64, tree_link_check_v64`
+
+Fields: `check`, `scope`, `level`, `level_v63`, `change`, `rules`, `note`, `excluded_from`.
+
 ## Licence
 
 Licence of a record derived from OpenStreetMap (v6.3). © OpenStreetMap contributors; the record is available under the Open Database Licence 1.0 and stays under it; ALTO's noncommercial terms do not apply to it; exports that contain it carry the ODbL's share-alike condition. method_url is the script that derives these records.
@@ -405,3 +469,99 @@ Licence of a record derived from OpenStreetMap (v6.3). © OpenStreetMap contribu
 `licence` → `tree_licence_v63`
 
 Fields: `licence`, `licence_name`, `licence_url`, `attribution`, `attribution_url`, `noncommercial_terms`, `method`, `method_url`, `note`.
+
+## Council licence
+
+Licence of a record from Auckland Council's tree register (GeoMaps, Park Asset (Public View), retrieved 18 Oct 2026; v6.4). Information sourced from Auckland Council and subject to copyright. Used with the Council's permission. Auckland Council tree register fields remain © Auckland Council under the Council's terms; ALTO's own licences do not cover them. terms_url is the GeoMaps terms; licence_url the Council's website terms; note the line a tree page shows under the record.
+
+`council_licence` → `tree_licence_v64`
+
+Fields: `source`, `licence`, `licence_name`, `licence_url`, `attribution`, `permission`, `retrieved`, `terms_url`, `alto_terms`, `note`.
+
+## Trunk diameter estimate (release 6.5)
+
+Trunk diameter at breast height estimated from the 2024 LiDAR crown by the release 6.5 model, with its 80% range. Release 6.4's estimate (assets.dbh_cm_crown_est) stays beside it and is still the benefits' input. The scans' supplier states no measuring height, so none is given. Measuring height: not stated by the source. Stem measure on multi-stemmed trees: not stated by the source.
+
+`dbh_v65` → `tree_dbh_v65`
+
+Fields: `dbh_cm`, `dbh_lo80_cm`, `dbh_hi80_cm`, `flag`, `flag_reasons`, `genus_basis`, `measuring_height_m`, `stem_measure`, `method_id`.
+
+## Corrected height (release 6.5)
+
+The surveyed LiDAR height with the release 6.5 offset applied where the correction's range holds, and its 90% range. The surveyed height stays the tree's height in every comparison, count and map tile.
+
+`height_v65` → `tree_height_v65`
+
+Fields: `height_raw_m`, `height_corrected_m`, `height_lo_m`, `height_hi_m`, `interval_pct`, `offset_basis`, `flag`, `method_id`.
+
+## Checks of release 6.5
+
+Height checks release 6.5 added: rule structure marks a crown whose highest returns are a structure, not the tree.
+
+`checks_v65` → `tree_height_check_v65`
+
+Fields: `check`, `scope`, `level`, `level_v64`, `change`, `rules`, `note`, `excluded_from`.
+
+## Record and crown link (release 6.5)
+
+Which links release 6.5 checked and confirmed, and which stay as published in release 6.4. marker_basis council_point: the record lies outside every mapped crown and its marker is at the Council's recorded position.
+
+`link_v65` → `tree_record_v65`
+
+Fields: `tier`, `reason`, `marker_basis`.
+
+## Tree numbers: merges and new numbers
+
+Merged, split and newly drawn trees, each with its correction event.
+
+`lineage` → `tree_lineage_v65`
+
+Fields: `event`, `kind`, `role`, `other_number`, `other_status`, `release`, `area_fraction`.
+
+## Still standing? (KYTE ground visits)
+
+What an accepted ground visit reported, by month only. The marker, number and records stay.
+
+`status_labels` → `tree_marker_v65`
+
+Fields: `status_label`, `source`, `month`.
+
+## Genus suggestion (model)
+
+A genus suggested from aerial photographs with its score band; it never replaces a recorded species.
+
+`genus_suggestion` → `tree_genus_score_v65`
+
+Fields: `genus`, `common`, `band`, `band_text`, `model_id`, `method_id`.
+
+## Trunk position (release 6.5)
+
+The crown top of the 2024 LiDAR crown, in NZTM 2000 (x, y, metres) and WGS84 (longitude, latitude). position_basis estimated_trunk: the trunk position estimated from the crown by a machine-learning model was farther from the crown top than its 68% uncertainty radius (trunk_r68_m), so the map marker is at the estimate. position_basis crown_top: not moved; no estimate is given. The crown top stays the height point and the position used for the tree number, links, land class, tenure, property, totals and benefits.
+
+`tree_position_v65` → `tree_position_v65`
+
+Fields: `crown_top_lat`, `crown_top_lon`, `crown_top_x`, `crown_top_y`, `method_id`, `position_basis`, `trunk_lat`, `trunk_lon`, `trunk_r68_m`, `trunk_x`, `trunk_y`.
+
+## Nearby crowns and Council records
+
+role nearby_crown, on a Council record that release 6.4's link check left between crowns (not counted as a separate tree): a crown near its recorded position, by tree number, in the order the link check listed the crowns (rank 1 first). role nearby_record, on a crown: a Council record left between crowns that lists this crown (at most three). edge_distance_m: metres from the record's recorded position to the crown's edge, 0 inside the crown. These are nearby crowns, not links: no record is linked, merged or removed, and each record keeps its own marker and number.
+
+`record_candidates` → `council_link_v64`
+
+Fields: `role`, `other_number`, `rank`, `edge_distance_m`.
+
+## Where each value comes from
+
+The provenance code of the species name, trunk diameter, position and height this record shows.
+
+`provenance` → `tree_value_provenance_v65`
+
+Fields: `species_prov`, `dbh_prov`, `position_prov`, `height_prov`, `dbh64_prov`, `common_prov`.
+
+## Council licence
+
+Licence of a record from Auckland Council's tree register (GeoMaps, Park Asset (Public View), retrieved 18 Oct 2026; v6.4). Information sourced from Auckland Council and subject to copyright. Used with the Council's permission. Auckland Council tree register fields remain © Auckland Council under the Council's terms; ALTO's own licences do not cover them. terms_url is the GeoMaps terms; licence_url the Council's website terms; note the line a tree page shows under the record.
+
+`council_licence` → `tree_licence_v65`
+
+Fields: `source`, `licence`, `licence_name`, `licence_url`, `attribution`, `permission`, `retrieved`, `terms_url`, `alto_terms`, `note`.

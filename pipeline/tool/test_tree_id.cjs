@@ -16,6 +16,7 @@ assert.equal(ALPHA.length,32);
 assert.ok(!/[ILOU]/.test(ALPHA));
 const make=payload=>'T'+payload+Id.checkChar(payload);
 const N1=make('8K5P7T'),N2=make('417RK8'),N3=make('GAC6GY');
+const M1=make('9AT8MQ'),M2=make('00F3R6'),M3=make('7RV2KD'),M4=make('5HX0WB');   // numbers merged or retired
 for(const n of [N1,N2,N3])assert.ok(Id.validNumber(n)&&Id.isNumber(n),n);
 assert.equal(N1,'T8K5P7T3');                 // same check character as release_tools/tree_numbers.py
 assert.equal(Id.parseNumber(N1.toLowerCase()).number,N1);
@@ -56,6 +57,11 @@ const rows={
   '3520950_11845304':[null,null,'split',[N3,N1],'v4_split'],
   '3520942_11845306':[null,'akl_tree_not_336','retired',[N1],'v4_not_continued'],
   'akl_tree_lid_0001873':[null,null,'retired',null,'deleted_pointcloud_false_positive',{p:[174.58301583,-37.0779744]}],
+  // numbers that left the release: as the v6.5 shards write them (no canonical; detail = the successor's record)
+  [M1]:[null,'akl_tree_pc4_3521064_11845460','merged',N3,'C00356'],
+  [M2]:[null,'akl_tree_not_336','merged',N1,'record_on_crown',{k:'record'}],
+  [M3]:[null,'akl_tree_not_336','retired',N1,'v4_not_continued'],
+  [M4]:[null,null,'retired',null,'deleted_pointcloud_false_positive',{p:[174.58301583,-37.0779744]}],
 };
 const shards={};
 for(const [k,r] of Object.entries(rows)){const b=Id.bucketPath(k);(shards[b]=shards[b]||{})[k]=r;}
@@ -96,6 +102,20 @@ const R=raw=>Id.resolve(raw,{base:'./data',version:'t',metadata:META});
   assert.deepEqual([r.status,r.tree_id,r.canonical],['retired',null,null]);
   assert.deepEqual(r.position,{lon:174.58301583,lat:-37.0779744});
   assert.match(r.note,/^Removed in Sep 2026: no tree at this detection\.$/);
+  // A merged or retired number shows and opens its successor, never the number typed (C2 7/8: "Surviving tree").
+  r=await R(M1.toLowerCase());
+  assert.deepEqual([r.kind,r.key,r.status,r.number,r.canonical,r.successor,r.tree_id],['number',M1,'merged',N3,N3,N3,'akl_tree_pc4_3521064_11845460']);
+  assert.equal(Id.describe(r).note,`Tree number ${M1} was merged into tree ${N3} (reviewer correction C00356).`);
+  r=await R(M2);
+  assert.deepEqual([r.status,r.number,r.canonical,r.successor,r.relation],['merged',N1,N1,N1,'record']);
+  assert.notEqual(r.number,M2);
+  r=await R(M3);
+  assert.deepEqual([r.status,r.number,r.canonical,r.successor,r.tree_id],['retired',N1,N1,N1,'akl_tree_not_336']);
+  r=await R(M4);                       // a retired number with no successor: no tree to show
+  assert.deepEqual([r.status,r.number,r.canonical,r.successor,r.tree_id,r.key],['retired',null,null,null,null,M4]);
+  assert.deepEqual(r.position,{lon:174.58301583,lat:-37.0779744});
+  r=await R(N1);                       // a current number is itself
+  assert.deepEqual([r.status,r.number,r.canonical],['current',N1,N1]);
   r=await R(make('ZZZZZZ'));
   assert.deepEqual([r.status,r.tree_id],['unknown',null]);
   r=await R(N1.slice(0,7)+(N1[7]==='0'?'1':'0'));

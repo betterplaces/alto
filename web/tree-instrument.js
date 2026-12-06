@@ -301,6 +301,8 @@
         if(loaded)out.push(recordsHref?`<li><a class="badge badge-muted badge-link" href="${esc(recordsHref)}">${esc(b.label)}</a></li>`:`<li class="badge badge-muted">${esc(b.label)}</li>`);
         else if(Number(id.recordCount)>1)out.push(`<li class="badge badge-muted">${nf(id.recordCount)} records on this crown</li>`);
       }else if(b.key==='protected')out.push(`<li class="badge badge-protected" title="${esc(b.title||'')}">${icon?icon('shield',12):''}${esc(b.label)}</li>`);
+      // Release 6.5 (record_candidates): "Between T… and T…", each nearby crown's number a link to its page.
+      else if(b.tone==='warn'&&b.parts?.length)out.push(`<li class="badge badge-warning"${b.title?` title="${esc(b.title)}"`:''}>${b.parts.map(p=>p.href?`<a href="${esc(p.href)}">${esc(p.text)}</a>`:esc(p.text)).join('')}</li>`);
       else if(b.tone==='warn')out.push(`<li class="badge badge-warning">${esc(BADGE[b.label]||b.label)}</li>`);
       else out.push(`<li class="badge badge-muted">${esc(b.label)}</li>`);
     }
@@ -346,7 +348,9 @@
     const alts=alt?[2013,2016].map(y=>{const a=yearAlt(rec,key,y);
       return `<span class="ti-m-alt" data-for-year="${y}" hidden><span class="ti-m-v${a.q?'':' is-none'}"><b>${esc(a.v[0])}</b>${a.v[1]?`<small>${esc(a.v[1])}</small>`:''}</span><span class="ti-m-p">${esc(a.line)}</span></span>`;}).join(''):'';
     const extra=notes(q).map(t=>`<span class="ti-m-p ti-m-caution">${esc(cap(t))}</span>`).join('');
-    const lab=key==='dripline'||q.field?q.label:label||LABELS[key]||q.label;
+    // A quantity that names itself (release 6.5: the trunk-diameter estimate states no measuring height; the height as
+    // surveyed beside a corrected height) keeps its own label.
+    const lab=key==='dripline'||q.field||q.ownLabel?q.label:label||LABELS[key]||q.label;
     return `<li class="ti-m" data-kind="${esc(q.kind)}" data-q="${esc(key)}"${q.flag?` data-flag="${esc(q.flag)}"`:''}${alt?' data-years="2013 2016 2024"':''}><button type="button" class="ti-m-b" aria-haspopup="dialog" aria-expanded="false" aria-controls="${esc(id)}">
       <span class="ti-m-l">${esc(lab)}</span>
       <span class="ti-m-cur"${alt?' data-for-year="2024"':''}><span class="ti-m-v${txt}"><b>${esc(v)}</b>${u?`<small${tight(u)?' class="is-tight"':''}>${esc(u)}</small>`:''}${fn}${isEstimate(q)?estimateBadge:''}</span>${bar||''}
@@ -357,7 +361,8 @@
   const WHY={trunkDiameter:'no crown estimate',rootProtection:'no root-space scenario',lifeStage:'no crown estimate',benefits:'no crown estimate',carbonStored:'no crown estimate',
     replacementYears:'no crown estimate',irreplaceability:'no crown estimate',crownReplacement:'no crown estimate',stormwater:'no crown estimate',height:'no crown in the 2024 LiDAR survey',crownArea:'no crown in the 2024 LiDAR survey',
     crownDiameter:'no crown in the 2024 LiDAR survey',dripline:'no crown in the 2024 LiDAR survey'};
-  const OPTIONAL=new Set(['rootZone','rootZoneColumnar','crownSpread','largestStem']);
+  // Release 6.5 (tool 0.2.19): values that exist only where the release holds their dataset are never listed as missing.
+  const OPTIONAL=new Set(['rootZone','rootZoneColumnar','crownSpread','largestStem','heightCorrected','trunkEstimate65','trunkEstimate64','trunkBenefits']);
   function holds(rec){
     const id=rec.identity||{},r=(rec.records||[]).find(x=>x.self)||null,out=[];
     if(id.nameKind==='recorded')out.push(id.nameMulti?`the names as supplied (${id.recordedAs})`:`its species as supplied (${[id.title,id.latin].filter(Boolean).join(', ')})`);
@@ -378,7 +383,8 @@
     if(!out.length)return '';
     // Release 6.3 withholds the estimates of a crown whose height is not plausible: said as that, never "no crown".
     const withheld=rec.summary?.benefits?.withheld==='height_not_plausible',EST_KEYS=new Set(['trunkDiameter','rootProtection','benefits','carbonStored','replacementYears','stormwater']);
-    return `<p class="ti-missing">${out.map(k=>`${esc(labels[k]||k)}: none for this record (${esc(withheld&&EST_KEYS.has(k)?'withheld: height not plausible':WHY[k]||'not in the release')})`).join('. ')}.</p>`;
+    const why=rec.measures?.height?.structure?'withheld: the listed height is not this tree’s':'withheld: height not plausible';
+    return `<p class="ti-missing">${out.map(k=>`${esc(labels[k]||k)}: none for this record (${esc(withheld&&EST_KEYS.has(k)?why:WHY[k]||'not in the release')})`).join('. ')}.</p>`;
   }
   function strip(rec,keys,{id='tiPop',cls='',labels={},ctx=null,title='Key measurements',notes:fns=null}={}){
     if(!rec.loaded)return `<ul class="ti-band ${cls}" aria-busy="true" aria-label="${esc(title)}">${keys.map(()=>'<li class="ti-m ti-m-skel"><i class="ti-skel"></i><i class="ti-skel ti-skel-lg"></i><i class="ti-skel"></i></li>').join('')}</ul><p class="ti-status" role="status">Loading the tree record…</p>`;
@@ -402,7 +408,7 @@
     const kind=isEstimate(q)?estimateBadge:`<span class="ti-kind">${esc(KINDS[q.kind]||q.kind)}</span>`;
     return `<div class="ti-pop-head"><h3 id="tiPopT">${esc(q.label)}</h3><button type="button" class="ti-x" data-close aria-label="Close">×</button></div>
       <p class="ti-pop-value"><b>${esc(text(q))}</b> ${kind}</p>
-      <dl class="ti-prov">${isEstimate(q)?row('Range',esc(unc||'No range stored for this value')):unc?row('Uncertainty',esc(unc)):''}${row('Source',esc(p.source))}${row('Observed',observed?esc(observed):null)}${row('Retrieved',retrieved?esc(retrieved):null)}
+      <dl class="ti-prov">${isEstimate(q)?row('Range',esc(unc||'No range stored for this value')):unc?row('Uncertainty',esc(unc)):''}${row('Source',esc(p.source))}${row('Kind of value',p.valueClassText?esc([p.valueClassText,p.classSource,p.classMethod].filter(Boolean).join(' · ')):null)}${row('Observed',observed?esc(observed):null)}${row('Retrieved',retrieved?esc(retrieved):null)}
         ${row('Method',method)}${row('Model',model)}${row('Stored as',stored)}${row('Release',esc(versionLine(rec)))}
         ${rec.number?row('Tree number',`<code>${esc(rec.number)}</code> <button type="button" class="ti-copy" data-copy="${esc(rec.number)}">Copy</button>`)+row('Record ID',`<code>${esc(rec.id)}</code>`)
           :row('Tree ID',`<code>${esc(rec.id)}</code> <button type="button" class="ti-copy" data-copy="${esc(rec.id)}">Copy</button>`)}${row('Note',p.note?esc(p.note):null)}</dl>`;
@@ -856,7 +862,7 @@
     return {title,primary,mapHref,html};
   }
 
-  const api={KINDS,LABELS,SECTIONS,estimateBadge,fmt,fmtValue,fmtRange,text,line,sourceName,rangeBar,stageBar,classBar,bandBar,stageShare,eyebrow,title,crownForm,scheduleLine,protectionLine,groupAreaLine,releaseLines,councilBlock,evidence,evidenceRow,councilPosition,surveyCodes,badges,versionLine,metric,strip,missing,fieldRows,
+  const api={KINDS,LABELS,SECTIONS,estimateBadge,fmt,fmtValue,fmtRange,rangeText,text,line,sourceName,rangeBar,stageBar,classBar,bandBar,stageShare,eyebrow,title,crownForm,scheduleLine,protectionLine,groupAreaLine,releaseLines,councilBlock,evidence,evidenceRow,councilPosition,surveyCodes,badges,versionLine,metric,strip,missing,fieldRows,
     provenance,years,yearsNote,rateText,surveySentence,heightFigure,surveyChart,crownFigure,figureKey,imageryText,regrowthLine,lost,rootRows,METRICS,distStrip,contextLines,contextSentence,boardName,
     matrix,cellQuantity,teasers,pageLinks,setYear,bind,quantity,nice,ticks,money,sig2,areaText,hybrid,esc,idLine,statusView,stickyPlan,sectionScroll};
   root.ALTOInstrument=api;

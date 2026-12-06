@@ -117,6 +117,7 @@ if(!Id.validNumber(swapped))assert.ok(Id.nearNumbers(swapped).includes(A),'a swa
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tree-numbers-'));
 const T=path.join(dir,'data','tree_ids');
 const N1='TMCTT6X4',N2='TZ9RC7ND',N3='TNXBTDBD',N4='TG91RZQY',N5='TY3F9Q4W';
+const NM=(p=>'T'+p+Id.checkChar(p))('9AT8MQ'),NR=(p=>'T'+p+Id.checkChar(p))('7RV2KD');   // a merged and a retired number
 const rows={
   [N1]:[null,'akl_tree_not_336','current'],[N2]:[null,'akl_tree_lid_0227622','current'],[N3]:[null,'akl_tree_pc5_1325e86032f4eedc9f3d','current'],
   [N4]:[null,'akl_tree_pc4_3480000_11791216','current',null,null,{k:'earlier_detection'}],[N5]:[null,'akl_tree_pc4_3517554_11848810','current'],
@@ -129,6 +130,7 @@ const rows={
   '3480000_11791216':[null,'akl_tree_pc4_3480000_11791216','retired',N4,'v4_not_continued'],
   'pc_BA31_1000_3844:1752975.25:5918651.75':[null,'akl_tree_trp_ACCT0088845','retired','T295FVK7','C00307',{reason:'seeded_crown_retired',p:[174.7161989,-36.8656938]}],
   'akl_tree_lid_0001873':[null,null,'retired',null,'deleted_pointcloud_false_positive',{p:[174.5830158,-37.0779744],last_release:'2026-06-23 snapshot',source_tree_id:'LID0001873'}],
+  [NM]:[null,'akl_tree_pc4_3517554_11848810','merged',N5,'C00004'],[NR]:[null,'akl_tree_pc4_3480000_11791216','retired',N4,'v4_not_continued'],
 };
 // A second number one keystroke from B's typo makes B's correction ambiguous.
 const typoB=B.slice(0,7)+(B[7]==='0'?'1':'0'),rival=Id.nearNumbers(typoB).find(n=>n!==B);rows[rival]=[null,'akl_tree_x_rival','current'];
@@ -209,6 +211,14 @@ const BASE='https://alto.org.nz/';
   assert.equal(v.title,'Merged: reviewer correction C00004');
   assert.ok(v.html.includes('Surviving tree')&&v.html.includes(`tree.html?id=${N5}`)&&v.primary===N5,'merged: links the surviving tree');
   assert.match(v.html,/18 Sept? 2026: One multi-stemmed tree; release 5 keeps one crown\./,'merged: the correction from the receipt, dated');
+  // a merged or retired number: its own row names the tree that took its place, and Open goes there, not back to it
+  v=await view(NM);
+  assert.equal(v.title,'Merged: reviewer correction C00004');
+  assert.ok(v.html.includes(`<dt>Surviving tree</dt><dd><a href="${BASE}tree.html?id=${N5}"><code>${N5}</code></a>`)&&v.primary===N5,'merged number: the surviving tree is its successor');
+  assert.ok(v.html.includes(`<dt>Tree number</dt><dd><code>${NM}</code>`)&&!v.html.includes(`tree.html?id=${NM}`),'merged number: the number typed is named, never linked');
+  assert.equal(await say(NM),`Tree number ${NM} was merged into tree ${N5} (reviewer correction C00004).`);
+  v=await view(NR);
+  assert.ok(v.html.includes(`<dt>Successor</dt><dd><a href="${BASE}tree.html?id=${N4}"><code>${N4}</code></a>`)&&v.primary===N4&&!v.html.includes(`tree.html?id=${NR}`),'retired number: its successor, linked');
   v=await view('3480000_11791216');
   assert.equal(v.title,'Retired: no current crown continues this release 4 crown');
   assert.ok(v.html.includes('Successor')&&v.html.includes(`tree.html?id=${N4}`)&&v.primary===N4&&v.mapHref==='./','retired with a successor: links it');

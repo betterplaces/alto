@@ -470,7 +470,7 @@ assert.equal(FD.parcelNotCounted({n_trees:4}),null);
   // ---- release 6.4's pages before its data: the tool goes live first, and stays live after a data rollback (plan 8). Every
   // link to the 6.4 methods page and the changelog's 6.4 data entry are listed only while release 6.4 or later is live.
   {const Gt=require(web+'release-gate.js');
-    for(const f of fs.readdirSync(web).filter(f=>f.endsWith('.html')&&f!=='v64-methods.html')){
+    for(const f of fs.readdirSync(web).filter(f=>f.endsWith('.html')&&!['v64-methods.html','v65-methods.html'].includes(f))){   // tool 0.2.19: release 6.5's page is shown only once 6.5 is live
       const h=read(f);if(!h.includes('v64-methods.html'))continue;
       for(const m of h.matchAll(/href="\.\/v64-methods\.html"/g)){
         const before=h.slice(0,m.index),at=Math.max(before.lastIndexOf('<li'),before.lastIndexOf('<div')),tag=before.slice(at,before.indexOf('>',at)+1);

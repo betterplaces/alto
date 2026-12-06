@@ -3068,7 +3068,7 @@
         // measurements (field/measurements_v1.json): a tree measured in the field has its key measurements drawn again.
         ALTOTreeRecord.enrich(full, env, { parts: ["context", "field", "planting"], onPart: name => {
           if (requestId !== profileRequestId) return;
-          // A release with planting dates (none yet; held for release 6.5): the date joins the tree's lines when it arrives.
+          // A release with planting dates (none yet; held for release 6.6): the date joins the tree's lines when it arrives.
           if (name === "planting") { if (full.planting?.status !== "ready") return; const slot = profileBody.querySelector(".tp-lines-slot"); if (slot) slot.innerHTML = ALTOInstrument.releaseLines(full, { cls: "ti-lines tp-lines" }); return; }
           if (name === "field") {
             if (full.field?.status !== "ready") return;

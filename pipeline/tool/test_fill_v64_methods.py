@@ -258,9 +258,13 @@ class Build(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr[-800:])
             meta = json.loads((out / 'tool-build.json').read_text())
             left = len(F.pending_in(COMMITTED))
-            if left:
+            # Tool 0.2.19: release 6.5's page (fill_v65_methods.py) is pending until its release's outputs are final, too.
+            left65 = len(F.pending_in((HERE.parents[1] / 'web' / 'v65-methods.html').read_text(encoding='utf-8')))
+            if left or left65:
                 self.assertFalse(meta['preview']['upload'])
-                self.assertEqual(meta['preview']['methods_pending']['v64-methods.html'], left)
+                self.assertEqual(meta['preview']['methods_pending'].get('v64-methods.html', 0), left)
+                self.assertEqual(meta['preview']['methods_pending'].get('v65-methods.html', 0), left65)
+                left = left + left65
             else:
                 self.assertNotIn('preview', meta, 'a filled page has nothing to mark')
             self.assertEqual((out / 'MANIFEST.sha256').exists(), not left)

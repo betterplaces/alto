@@ -25,7 +25,7 @@
     h+=maxBadge(rec);
     const cf=I().crownForm(id);if(cf)h+=`<p class="tp-gf">${esc(cf)}</p>`;
     if(rec.loaded||id.protectionStatus?.status==='scheduled')h+=`<div class="tp-sched">${I().protectionLine(rec,{cls:'ti-prot tp-prot'})}</div>`;
-    // The release's lines; a slot of its own, so a line that arrives later (a planting date, in a release that has them; held for release 6.5) is drawn in place. From the tile
+    // The release's lines; a slot of its own, so a line that arrives later (a planting date, in a release that has them; held for release 6.6) is drawn in place. From the tile
     // alone, the lines it can say (the Council's status, the counting rule).
     if(rec.loaded||rec.lines?.length)h+=`<div class="tp-lines-slot">${I().releaseLines(rec,{cls:'ti-lines tp-lines'})}</div>`;
     return h+I().badges(rec,{icon:V().icon,recordsHref:`${String(treeUrl).replace(/#.*$/,'')}#m-records`})+ids(rec,{note})+'</header>';

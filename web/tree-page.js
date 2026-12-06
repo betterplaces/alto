@@ -24,7 +24,9 @@
 
   // Key measurements, in order: size; the dripline radius and, for a scheduled tree, the Unitary Plan protected root zone;
   // the trunk; the BS 5837 radius for comparison; the estimates.
-  const KEYS=['height','crownArea','crownDiameter','crownSpread','dripline','rootZone','rootZoneColumnar','trunkDiameter','largestStem','rootProtection','lifeStage','benefits','carbonStored','replacementYears','crownReplacement','irreplaceability'];
+  // Release 6.5 (tool 0.2.19): the corrected height beside the height as surveyed, and the trunk-diameter estimates beside the
+  // trunk value (release 6.5's beside a measured trunk, release 6.4's, the benefits' input); each only where the release has it.
+  const KEYS=['height','heightCorrected','crownArea','crownDiameter','crownSpread','dripline','rootZone','rootZoneColumnar','trunkDiameter','largestStem','trunkEstimate65','trunkEstimate64','trunkBenefits','rootProtection','lifeStage','benefits','carbonStored','replacementYears','crownReplacement','irreplaceability'];
   // Measures that need the crown outline (from the map tiles) or the release's maxima file (crown spread): added to the
   // record when either arrives, and the key measurements redrawn.
   function spreadOf(){const M=window.ALTOMaxima?.current,t=rec?.number&&M?.trees?.[rec.number];return t&&Number.isFinite(Number(t.s))?Number(t.s):null;}
@@ -181,8 +183,14 @@
   function mapKey(){
     const src=PAL?PAL.rows('source'):[];
     return `<ul class="ti-key ti-mapkey" aria-label="Map key"><li><i class="ti-sw ti-sw-outline" aria-hidden="true"></i>This crown</li><li><i class="ti-sw ti-sw-thin" aria-hidden="true"></i>Other crowns</li>
-      <li><i class="ti-sw ti-sw-pin" aria-hidden="true"></i>${rec.identity.detection?'Detection point':'Recorded position of this record'}</li>
+      <li><i class="ti-sw ti-sw-pin" aria-hidden="true"></i>${rec.identity.detection?'Detection point':'Recorded position of this record'}</li>${trunkKey()}
       ${src.map(r=>`<li><i class="ti-sw ti-sw-${r.mark==='ringed-dot'?'ringed-dot':'dot'}" style="--sw:${esc(r.colour)}" aria-hidden="true"></i>${esc(r.label)}${r.mark==='ringed-dot'?' (with the schedule ring)':''}</li>`).join('')}<li id="mapKeyLinks" hidden><i class="ti-sw ti-sw-link" aria-hidden="true"></i>Council recorded positions and their links</li></ul>`;
+  }
+  // Release 6.5 (tool 0.2.19, rec.trunkPosition from tree-record.js; only where lean is public and this crown moved): the estimated trunk
+  // and its r68 circle, keyed in words beside the crown top's own marker, which stays (LN3).
+  function trunkKey(){
+    const t=rec.trunkPosition;if(!t)return '';
+    return `<li><i class="ti-sw ti-sw-dashed-ring" aria-hidden="true"></i>${esc(t.label)} (circle: its uncertainty, radius ${esc(nf(t.r68,1))} m)</li>`;
   }
   function structure(){
     const P=rec.lidar?.profile,hf=I.heightFigure(rec,{width:176,height:300,labels:true}),S=rec.surveys||[];
@@ -433,7 +441,10 @@
     const C=I.contextLines(rec);
     numberNotes();
     // A tree measured in the field: its readings (each at its own height) and ALTO's estimate under the band.
-    const field=I.fieldRows(rec),trunkAt=field?'Field measurements are at the height given with each; ALTO’s trunk estimate is at 1.4 m above the ground (on a slope, from mid-slope).':'Trunk diameter is at 1.4 m above the ground (on a slope, from mid-slope).';
+    const field=I.fieldRows(rec),M=rec.measures||{},v65=[M.trunkDiameter,M.trunkEstimate,M.trunkEstimate65].some(x=>x?.v65);
+    // Release 6.5's trunk-diameter estimate states no measuring height (gate D9): said apart from ALTO's own 1.4 m rule.
+    const trunkAt=v65?`${field?'Field measurements are at the height given with each. ':''}The release 6.5 trunk-diameter estimate gives no measuring height: the scan’s supplier states none. ALTO’s own trunk measurements are taken 1.4 m above the ground (on a slope, from mid-slope); no conversion is made.`
+      :field?'Field measurements are at the height given with each; ALTO’s trunk estimate is at 1.4 m above the ground (on a slope, from mid-slope).':'Trunk diameter is at 1.4 m above the ground (on a slope, from mid-slope).';
     const foot=`<p class="ti-foot">${C?`Comparison lines: from the release's comparison tables; more in <a href="#m-compare">Among similar trees</a>. `:rec.context?.status==='excluded'?`${esc(rec.context.note)} `:''}Height: ${esc(R.HEIGHT_DEF.charAt(0).toLowerCase()+R.HEIGHT_DEF.slice(1))}; survey vertical accuracy ±0.2 m; airborne LiDAR usually reads below a field hypsometer height on pointed crowns. ${trunkAt} Estimates come from the ALTO release model and are not independently validated.</p>`;
     return mod('metrics','Select any value for its source, date, method and range',I.strip(rec,KEYS,{id:'pgPop',cls:'ti-band-page',ctx:C?.lines||null,notes:pnum})+(field?`<h3 class="ti-h3">Field measurements</h3>${field}`:'')+foot,'ti-mod-wide');
   }
@@ -581,7 +592,7 @@
         swapMod('sources',sources());linkRecordIds($('#m-sources'));}}
       else if(name==='inat'){const s=$('#inatSlot');if(s)s.innerHTML=inatBody();}
       else if(name==='streetview'){const s=$('#streetSlot');if(s)s.innerHTML=streetBody();const a=$('#heroStreet');if(a){a.innerHTML=streetAction();a.hidden=!a.innerHTML;}}
-      // A release with planting dates (none yet; held for release 6.5): the date joins the tree's lines when it arrives.
+      // A release with planting dates (none yet; held for release 6.6): the date joins the tree's lines when it arrives.
       else if(name==='planting'){if(rec.planting?.status==='ready')refreshLines();}
       else if(name==='scenario')scenarioDraw();
       refreshNotes();keepPinned();
@@ -603,6 +614,8 @@
     vis('imagery',on('imagery'));vis('base',!on('imagery'));vis('crown-this',on('outline'));vis('crowns',on('others'));vis('crowns-line',on('others'));
     for(const id of window.ALTORecordLinks.LAYER_IDS)vis(id,on('positions'));
     if(mini._recMarker)mini._recMarker.getElement().style.display=on('positions')?'':'none';
+    vis('tp-trunk-area',on('positions'));vis('tp-trunk-ring',on('positions'));
+    if(mini._trunkMarker)mini._trunkMarker.getElement().style.display=on('positions')?'':'none';
   }
   function mapYear(year){
     if(!mini||!mini.getSource('tp-year'))return;
@@ -636,6 +649,7 @@
     maplibregl.addProtocol('pmtiles',cached?cached.tile:new pmtiles.Protocol().tile);
     // The map's own source factory (map-sources.js, FE-16): the same basemaps and the same versioned archives as the map.
     const MS=window.ALTOMapSources.create({dataBase:DATA_BASE,version:VERSION}),ships=window.ALTORecordLinks.shipped(env.metadata),rep=rec.identity.crownRepresentative||rec.id;
+    const trunk=rec.trunkPosition||null;
     const style={version:8,sources:{
       // Credits: credits.js (the same words as the map). In Auckland, Esri's imagery is Auckland Council's.
       imagery:MS.raster.aerial({maxzoom:20}),
@@ -643,7 +657,8 @@
       pts:{type:'vector',url:MS.archive('trees_map_points'),attribution:CR.MAP?.data},
       crowns:{type:'vector',url:MS.archive('tree_crowns_pilot')},
       props:{type:'vector',url:MS.archive('properties')},
-      'tp-year':{type:'geojson',data:{type:'FeatureCollection',features:[]}}},
+      'tp-year':{type:'geojson',data:{type:'FeatureCollection',features:[]}},
+      ...(trunk?{'tp-trunk':{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[trunk.circle]},properties:{}}}}:{})},
       layers:[{id:'imagery',type:'raster',source:'imagery'},{id:'base',type:'raster',source:'base',layout:{visibility:'none'}},
         {id:'parcels',type:'line',source:'props','source-layer':'properties',minzoom:14,paint:{'line-color':tok('--neutral-0'),'line-width':.8,'line-opacity':.55}},
         {id:'crowns',type:'fill',source:'crowns','source-layer':'crowns',minzoom:12,filter:['!=',['get','tree_id'],rep],paint:{'fill-color':tok('--neutral-0'),'fill-opacity':.06}},
@@ -651,6 +666,9 @@
         {id:'crown-this',type:'line',source:'crowns','source-layer':'crowns',filter:['==',['get','tree_id'],rep],paint:{'line-color':tok('--viz-overlay-focus'),'line-width':2.6}},
         {id:'tp-year-dim',type:'line',source:'tp-year',filter:['==',['get','current'],false],paint:{'line-color':tok('--neutral-0'),'line-width':2,'line-dasharray':[2,1.5]}},
         {id:'tp-year-cur',type:'line',source:'tp-year',filter:['==',['get','current'],true],paint:{'line-color':tok('--viz-overlay-focus'),'line-width':2.6}},
+        // A moved crown's estimated trunk: its r68 circle (release 6.5, lean public); no layer for any other tree.
+        ...(trunk?[{id:'tp-trunk-area',type:'fill',source:'tp-trunk',paint:{'fill-color':tok('--viz-overlay-alt'),'fill-opacity':.12}},
+          {id:'tp-trunk-ring',type:'line',source:'tp-trunk',paint:{'line-color':tok('--viz-overlay-alt'),'line-width':2,'line-dasharray':[2,1.5]}}]:[]),
         // The schedule ring, as on the map: every tree linked to the Notable Trees schedule.
         {id:'pts',type:'circle',source:'pts','source-layer':'trees',minzoom:15,paint:{'circle-radius':['interpolate',['linear'],['zoom'],15,2,20,5],'circle-color':window.ALTOSources.colourExpr(),
           'circle-stroke-color':['case',window.ALTOSources.protectedExpr,tok('--color-protected'),tok('--neutral-0')],'circle-stroke-width':['case',window.ALTOSources.protectedExpr,2.5,1]}}]};
@@ -661,6 +679,10 @@
     mini.addControl(new maplibregl.ScaleControl({unit:'metric',maxWidth:100}),'bottom-left');
     mini._recMarker=new maplibregl.Marker({color:tok('--viz-overlay-position'),scale:.55}).setLngLat([pos.lon,pos.lat]).setPopup(new maplibregl.Popup({offset:14}).setText(rec.identity.detection?'Detection point':'Recorded position of this record')).addTo(mini);
     mini._recMarker.getElement().setAttribute('aria-label',rec.identity.detection?'Detection point':'Recorded position of this record');
+    if(trunk){
+      mini._trunkMarker=new maplibregl.Marker({color:tok('--viz-overlay-alt'),scale:.55}).setLngLat([trunk.trunk.lon,trunk.trunk.lat]).setPopup(new maplibregl.Popup({offset:14}).setText(trunk.label)).addTo(mini);
+      mini._trunkMarker.getElement().setAttribute('aria-label',trunk.label);
+    }
     new ResizeObserver(()=>mini?.resize()).observe(el);
     mini.on('load',()=>{mini.resize();el.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
       if(ships){try{mini.addSource('akl-council-positions',{type:'vector',url:MS.archive('council_positions')});for(const l of window.ALTORecordLinks.layers())mini.addLayer({...l,layout:{...(l.layout||{}),visibility:'visible'}},'pts');const k=$('#mapKeyLinks');if(k)k.hidden=false;}catch{}}

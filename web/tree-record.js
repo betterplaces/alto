@@ -117,8 +117,12 @@
 
   // One provenance entry. Ids are stable per record (p-<key>) so a presentation can number footnotes.
   function prov(env,key,{source=null,date=null,method=null,model=null,uncertainty=null,dataset=null,field=null,note=null,label=null,kind=null}={}){
-    return {id:`p-${key}`,label,kind,source,date:date||null,method:methodRef(env,method),model:model||null,uncertainty:uncertainty||null,
+    const o={id:`p-${key}`,label,kind,source,date:date||null,method:methodRef(env,method),model:model||null,uncertainty:uncertainty||null,
       release:env.releaseLabel||null,dataset,field,note};
+    // Release 6.5 (tool 0.2.19): the value's class from the schema's provenance dictionary, where it lists the field.
+    const pv=env.provDict&&dataset&&field?env.provDict[`${dataset}.${field}`]:null;
+    if(pv)Object.assign(o,{valueClass:pv.class,valueClassText:VALUE_CLASS[pv.class],classSource:pv.source,classMethod:pv.method});
+    return o;
   }
   function methodRef(env,m){
     if(!m)return null;
@@ -139,7 +143,9 @@
   }
   // A range shown with a value: label says what spread it is (e.g. "Segmentations 134.5–315.5 m²").
   const RANGE_LABEL={'spread of this record’s height estimates':'Estimates in this record','spread across segmentations':'Segmentations',
-    'spread across trunk models':'Trunk models','sensitivity scenarios':'Sensitivity range','trunk-diameter range':'From the trunk range'};
+    'spread across trunk models':'Trunk models','sensitivity scenarios':'Sensitivity range','trunk-diameter range':'From the trunk range',
+    // Release 6.5 (tool 0.2.19): the intervals of the trunk-diameter estimate and the corrected height.
+    'likely range (8 in 10 trees)':'Likely range (8 in 10)','likely range (9 in 10 trees)':'Likely range (9 in 10)'};
   // No zero-width ranges: a range exists only when its ends differ as printed ("23.7–23.7 m" never appears).
   const rangeOf=(low,high,unit,basis,digits)=>{
     const a=num(low),b=num(high);if(a===null||b===null||Math.abs(b-a)<1e-9)return null;
@@ -259,7 +265,8 @@
     if(s.members?.length)for(const m of s.members)add(m.source);else add(s.source_primary);
     return [...seen.values()];
   }
-  function badges(s){
+  // near: nearbyCrowns(c) (release 6.5 dataset record_candidates): the bare "No crown linked" names the nearby crowns instead.
+  function badges(s,near=null){
     const out=[],rs=recordSources(s);
     // A schedule match is said as the schedule's name (never "Protected": ALTO does not decide protection).
     if(s.status.protected)out.push({key:'protected',label:'Notable Trees schedule',tone:'protected',title:s.schedule?.label||'Auckland Unitary Plan, Schedule 10'});
@@ -267,7 +274,7 @@
     if(s.evidence)out.push({key:'evidence',label:s.evidence.label,tone:s.evidence.tone});
     if(s.link?.cls==='probable')out.push({key:'probable',label:'Probable crown link',tone:'warn'});
     if(s.link?.seeded)out.push({key:'drawn',label:'Crown drawn from the record',tone:'warn'});
-    if(s.classification?.quality==='unlinked')out.push({key:'unlinked',label:'No crown linked',tone:'warn'});
+    if(s.classification?.quality==='unlinked')out.push(near?{key:'unlinked',label:near.badge,tone:'warn',parts:near.parts,title:'No crown linked. Nearby crowns, not a match.'}:{key:'unlinked',label:'No crown linked',tone:'warn'});
     out.push({key:'records',label:`${nf(s.recordCount)} record${s.recordCount===1?'':'s'} · ${nf(rs.length)} source${rs.length===1?'':'s'}`,tone:'muted',records:s.recordCount,sources:rs.length});
     return out;
   }
@@ -365,16 +372,20 @@
   // the height check and the record-and-crown checks. [{key, label, text, tone, href}]
   function releaseLines(env,c){
     const out=[],chk=checksOf(c),site=env.siteRoot||'.';
-    // Release 6.4: the Council's status, the counting rule and the species lines, first; a planting date, in a release that has them (held for release 6.5), with them.
+    // Release 6.4: the Council's status, the counting rule and the species lines, first; a planting date, in a release that has them (held for release 6.6), with them.
     out.push(...statusLines(env,c));
     out.push(...speciesLines(c));
     const pl=plantingLine(c,site);if(pl)out.push(pl);
     const after=(note,label)=>note?cap(String(note).replace(new RegExp('^'+label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+':\\s*','i'),'')):null;
-    if(chk.height)out.push({key:'height_check',label:chk.height.label,tone:'warn',text:after(chk.height.note,chk.height.label)||
+    if(chk.height?.structure)out.push({key:'height_check',label:chk.height.label,tone:'warn',text:structureLine(c.summary?.size?.height),href:`${site}/${METHODS65}#height-structure`});
+    else if(chk.height)out.push({key:'height_check',label:chk.height.label,tone:'warn',text:after(chk.height.note,chk.height.label)||
       (chk.height.level==='implausible'?'Left out of comparisons, maxima, property tallest tree, estimates and totals.':'Counted in totals; left out of comparisons, maxima and property tallest tree.'),
       href:`${site}/v63-methods.html#height-checks`});
     for(const l of chk.links)out.push({key:'link_check',label:l.label,tone:'warn',text:(after(l.note,l.label)||'Left out of comparisons and maxima.')+(l.self||!l.treeId?'':' (another record on this crown)'),
       href:`${site}/v63-methods.html#height-checks`});
+    // Release 6.5 (tool 0.2.19): the record and crown link in plain words, merged and split tree numbers, a KYTE visit's
+    // still-standing report and the aerial-photo model's genus suggestion, each only where the record holds its dataset.
+    for(const f of [linkLine,lineageLine,nearbyCrownsLine,nearbyRecordsLine,standingLine,genusLine,trunkLine]){const l=f(c,site);if(l)out.push(l);}
     // Release 6.3: the Schedule 10 entry whose Council point this tree holds, as the July 2026 schedule lists it (trees
     // listed, names, address; a multi-tree entry whose points ALTO maps on one crown says so), and a reviewer's note the
     // corrections ledger carries (tree_note).
@@ -417,7 +428,7 @@
       notable:!!s.status.notable,evidence:s.evidence||null,
       crownLink:s.link?{class:s.link.cls||(s.link.seeded?'drawn_from_record':null),text:s.link.text||null,edgeDistance:s.link.edge??null,seeded:!!s.link.seeded}:null,
       quality:s.classification?.quality||null,primarySource:s.classification?.primary||null,
-      badges:badges(s),recordCount:s.recordCount,sources:s.sources,recordSources:recordSources(s),
+      badges:badges(s,nearbyCrowns(c)),recordCount:s.recordCount,sources:s.sources,recordSources:recordSources(s),
       position:s.position?{lon:s.position.lon,lat:s.position.lat,basis:s.detection?'Detection point':'Recorded position of this record'}:null,
       crownRepresentative:c.record?.datasets?.identity?.current_primary_tree_id||null};
   }
@@ -568,11 +579,218 @@
     else if(sv.species_source==='nz_tree_register'&&said(sv.sp))out.push({key:'nztr_species',label:'Species from the NZ Tree Register',tone:null,text:NZTR_CREDIT,links:nztrLinks(sv)});
     return out;
   }
-  // Planting dates from the aerial photographs (held for release 6.5, not in release 6.4; derived product tree_planting): one line, only for a tree the
+  // Planting dates from the aerial photographs (held for release 6.6, not in releases 6.4 and 6.5; derived product tree_planting): one line, only for a tree the
   // photographs show arriving after 2000. Nothing for any other tree, and a Council planting date stays its own row.
   function plantingLine(c,site='.'){
     const p=c.planting;if(!p||p.status!=='ready')return null;
     return {key:'planting',label:p.label,tone:null,text:p.text,links:[{text:'Method',href:`${site}/v64-methods.html#planting-dates`}]};
+  }
+
+  // ---------- release 6.5 (tool 0.2.19) ----------
+  // Each reader below reads one dataset that release 6.5's products add to the full record (docs/tool/tree-record.md,
+  // "Release 6.5 datasets") and gives null, or no line, when the record does not hold it: a release 6.4 record reads exactly
+  // as it did in tool 0.2.18. A value outside the words listed here gives nothing (the reader fails closed).
+  const one=x=>Array.isArray(x)?(x.find(y=>y&&typeof y==='object')||null):x&&typeof x==='object'?x:null;
+  const rowsOf=x=>(Array.isArray(x)?x:x&&typeof x==='object'?[x]:[]).filter(y=>y&&typeof y==='object');
+  const flagOn=v=>v===1||v===true||v==='1';
+  const commaList=v=>String(v??'').split(',').map(s=>s.trim()).filter(Boolean);
+  const isTreeNumber=n=>{const Id=dep('ALTOTreeId');return typeof n==='string'&&(Id?Id.isNumber(n):/^T[0-9A-Z]{7}$/.test(n));};
+  const METHODS65='v65-methods.html';
+  // The models of release 6.5 trained on Greehill's street-tree scans are credited to the survey and to Auckland Council;
+  // the scans themselves never reach the page.
+  const GREEHILL_CREDIT='Greehill’s 2025 street-tree survey for Auckland Council';
+  // An interval as words: "8 in 10" for an 80% interval.
+  const inTen=p=>{const n=num(p);return n!==null&&n>0&&n<100&&Number.isInteger(n/10)?`${n/10} in 10`:n!==null&&n>0&&n<100?`${nf(n)}%`:null;};
+  // Trunk diameter (dataset dbh_v65; units dbh_v65.public_genus and dbh_v65.genus_withheld). The scan's supplier states no
+  // measuring height, so none is given and none is converted (gate D9); ALTO's own trunk values stay at TRUNK_HEIGHT_M.
+  const DBH_FLAG_WORDS={height_above_range:'taller than the trees it was fitted on',height_below_range:'shorter than the trees it was fitted on',
+    area_above_range:'a larger crown than those it was fitted on',area_below_range:'a smaller crown than those it was fitted on',
+    genus_unknown:'genus unknown, or too few of its genus among the fitting trees',multi_tree:'the crown may hold more than one tree',
+    not_road_land:'not on road land, where the fitting trees stand'};
+  const DBH_GENUS_BASIS={record:'genus from the linked record',model:'genus suggested by the aerial-photo model',none:'no genus used'};
+  const MEASURING_HEIGHT_NONE='Measuring height not stated by the scan’s supplier, so none is given here and no conversion is made.';
+  function dbh65(c){
+    const e=one(c.record?.datasets?.dbh_v65);if(!e)return null;
+    const v=num(e.dbh_cm);if(v===null||v<=0||v>=1000)return null;
+    const lo=num(e.dbh_lo80_cm),hi=num(e.dbh_hi80_cm),ok=lo!==null&&hi!==null&&lo>0&&lo<=v&&hi>=v;
+    const reasons=commaList(e.flag_reasons).filter(k=>DBH_FLAG_WORDS[k]);
+    const mh=num(e.measuring_height_m);
+    return {central:v,low:ok?lo:null,high:ok?hi:null,flag:flagOn(e.flag),reasons,genusBasis:DBH_GENUS_BASIS[e.genus_basis]?e.genus_basis:null,
+      measuringHeight:mh!==null&&mh>0&&mh<=5?mh:null,stemMeasure:said(e.stem_measure),method:said(e.method_id)};
+  }
+  // Withheld where release 6.4's rule withholds every estimate (a height not plausible), the new structure rule included.
+  const dbh65Shown=(c,chk)=>c.summary?.benefits?.withheld||chk?.height?.level==='implausible'?null:dbh65(c);
+  const dbhFlagText=t=>t.flag?`Outside the range the model was fitted on${t.reasons.length?` (${t.reasons.map(k=>DBH_FLAG_WORDS[k]).join('; ')})`:''}; read the range as a guide only.`:null;
+  const dbhHeightText=t=>t.measuringHeight!==null?`Measuring height ${nf(t.measuringHeight,2)} m above the ground, as the scan’s supplier states it; no conversion is made.`:MEASURING_HEIGHT_NONE;
+  // Height (dataset height_v65): the height as surveyed stays the tree's height everywhere it is compared or counted
+  // (gates H3, H4); the corrected height is shown beside it with its range and basis.
+  const HEIGHT_OFFSET_BASIS={genus_median:'the median offset for its genus',genus_median_shrunk_to_overall:'its genus’s median offset, drawn toward the overall median (few scanned trees of the genus)',
+    overall_median:'the median offset of all scanned trees (genus not known)'};
+  function height65(c){
+    const e=one(c.record?.datasets?.height_v65);if(!e)return null;
+    const raw=num(e.height_raw_m),cor=num(e.height_corrected_m),lo=num(e.height_lo_m),hi=num(e.height_hi_m);
+    const basis=HEIGHT_OFFSET_BASIS[e.offset_basis]?e.offset_basis:null;
+    return {raw,corrected:cor!==null&&cor>0&&cor<150&&basis?cor:null,low:lo!==null&&hi!==null&&cor!==null&&lo<=cor&&hi>=cor?lo:null,high:lo!==null&&hi!==null&&cor!==null&&lo<=cor&&hi>=cor?hi:null,
+      pct:num(e.interval_pct)??90,basis,flag:flagOn(e.flag),method:said(e.method_id)};
+  }
+  // A height whose highest returns are a structure (release 6.5 rule `structure`, unit height_evidence): level implausible.
+  const isStructure=h=>!!h&&h.level==='implausible'&&commaList(h.rules).includes('structure');
+  const STRUCTURE_LABEL='Listed height is not this tree’s';
+  const STRUCTURE_TEXT='height listed is not this tree’s (its highest LiDAR returns are a structure): left out of rankings, maxima, estimates and totals';
+  const structureLine=h=>`The highest LiDAR returns over this crown are a structure (a building, pole or wire), not the tree. The listed height${num(h)!==null?`, ${nf(num(h),1)} m,`:''} is kept as surveyed and is not the tree’s height. Left out of comparisons, maxima, property tallest tree, estimates and totals.`;
+  // Record and crown link (dataset link_v65; unit links_v65.verified_scan): public tiers only. Release 6.4's links stay where
+  // the new method has no checked answer.
+  const LINK_TIER={verified:'Checked and confirmed in release 6.5.',v64:'As published in release 6.4.'};
+  function linkLine(c,site){
+    const e=one(c.record?.datasets?.link_v65);if(!e||!LINK_TIER[e.tier])return null;
+    const at=e.marker_basis==='council_point'?' This record lies outside every mapped crown: its marker is at the Council’s recorded position.':'';
+    return {key:'link_tier',label:'Record and crown link',tone:null,text:`${LINK_TIER[e.tier]}${at}`,links:[{text:'Method',href:`${site}/${METHODS65}#links`}]};
+  }
+  // Tree numbers (dataset lineage; unit corrections.outline): merged and split numbers, each with its correction event.
+  const LINEAGE={'merge:survivor':(o,r,ev)=>`${o} was merged into this tree in release ${r}${ev}.`,'merge:absorbed':(o,r,ev)=>`This tree was merged into ${o} in release ${r}${ev}.`,
+    'split:part':(o,r,ev)=>`Split from ${o} in release ${r}${ev}.`,'split:new':(o,r,ev)=>`A new tree number in release ${r}: split from ${o}${ev}.`,
+    'drawn:new':(o,r,ev)=>`A new tree number in release ${r}: a crown drawn at review${o?`, beside ${o}`:''}${ev}.`};
+  function lineageLine(c,site){
+    const Id=dep('ALTOTreeId'),texts=[],links=[];
+    for(const e of rowsOf(c.record?.datasets?.lineage)){
+      const f=LINEAGE[`${e.kind}:${e.role}`],o=isTreeNumber(e.other_number)?e.other_number:null,r=/^\d+\.\d+$/.test(String(e.release??''))?String(e.release):null;
+      if(!f||!r||(!o&&e.kind!=='drawn'))continue;
+      const ev=/^C\d{5}$/.test(String(e.event??''))?` (correction ${e.event})`:'';
+      texts.push(f(o,r,ev));
+      if(o&&Id&&!links.some(l=>l.text===o))links.push({text:o,href:Id.url(o)});
+    }
+    return texts.length?{key:'tree_numbers',label:'Tree numbers',tone:null,text:texts.join(' '),links:[...links,{text:'Corrections',href:`${site}/${METHODS65}#corrections`}]}:null;
+  }
+  // Nearby crowns and records (dataset record_candidates; Tim's option A of 22 Nov 2026, a planned item with no deciding gate).
+  // A Council record the release 6.4 linker left between crowns (counting nc which_crown) names the crowns it could not choose
+  // between, and each of those crowns names the record back. They are nearby crowns, not a match: nothing is linked, merged or
+  // removed, and the record keeps its own marker and number. Rows (role, other_number, rank, edge_distance_m):
+  //   nearby_crown   on the record: a crown near its recorded position (rank 1 is the linker's first option);
+  //   nearby_record  on the crown: a record that names this crown.
+  // edge_distance_m is the distance from the record's recorded position to the crown's edge (0 or less: inside the crown).
+  // A row with another role, a value that is not a tree number, the tree's own number, a rank outside 1-3 or a distance
+  // outside +-50 m gives nothing. nearby_crown rows show only on a record with no crown linked, nearby_record rows only on a
+  // crown; at most CANDIDATE_MAX of each, by rank.
+  const CANDIDATE_ROLE={nearby_crown:'nearby_crown',nearby_record:'nearby_record'},CANDIDATE_MAX=3,CANDIDATE_EDGE_MAX_M=50;
+  function candidateRows(c,role){
+    const own=c.record?.datasets?.tree_number?.number||c.props?.tn||null,seen=new Set(),out=[];
+    const rows=rowsOf(c.record?.datasets?.record_candidates).filter(e=>CANDIDATE_ROLE[e.role]===role&&isTreeNumber(e.other_number)&&e.other_number!==own)
+      .map(e=>({number:e.other_number,rank:num(e.rank),edge:e.edge_distance_m===null||e.edge_distance_m===undefined?null:num(e.edge_distance_m),badEdge:e.edge_distance_m!==null&&e.edge_distance_m!==undefined&&num(e.edge_distance_m)===null}))
+      .filter(e=>Number.isInteger(e.rank)&&e.rank>=1&&e.rank<=CANDIDATE_MAX&&!e.badEdge&&(e.edge===null||Math.abs(e.edge)<=CANDIDATE_EDGE_MAX_M))
+      .sort((a,b)=>a.rank-b.rank||a.number.localeCompare(b.number));
+    for(const e of rows)if(!seen.has(e.number)&&out.length<CANDIDATE_MAX){seen.add(e.number);out.push({number:e.number,rank:e.rank,edge:e.edge});}
+    return out;
+  }
+  // A distance under 0.05 m would print as 0.0: said as under 0.1 m.
+  const edgeText=v=>v<0.05?'under 0.1':nf(v,1);
+  const andList=a=>a.length<2?a.join(''):`${a.slice(0,-1).join(', ')} and ${a[a.length-1]}`;
+  const hasCrown=c=>c.summary?.classification?.quality!=='unlinked';
+  // On a record with no crown linked: {badge, parts (the badge as text and linked numbers), line}, or null.
+  function nearbyCrowns(c){
+    if(hasCrown(c))return null;
+    const rows=candidateRows(c,'nearby_crown');if(!rows.length)return null;
+    const Id=dep('ALTOTreeId'),href=n=>Id?Id.url(n):null,nums=rows.map(e=>e.number);
+    const parts=[{text:rows.length===1?'Near ':'Between '}];
+    nums.forEach((n,i)=>{if(i)parts.push({text:i===nums.length-1?' and ':', '});parts.push({text:n,href:href(n)});});
+    const where=e=>e.edge===null?e.number:e.edge<=0?`${e.number} (recorded position inside it)`:`${e.number} (edge ${edgeText(e.edge)} m away)`;
+    const text=rows.length===1
+      ?`No crown is linked to this record. Crown nearest its recorded position: ${where(rows[0])}. This is a nearby crown, not a match: the record may or may not be this tree.`
+      :`No crown is linked to this record. Crowns nearest its recorded position: ${andList(rows.map(where))}. These are nearby crowns, not a match: the record may be one of these trees, or none of them.`;
+    return {badge:parts.map(p=>p.text).join(''),parts,
+      line:{key:'nearby_crowns',label:rows.length===1?'Nearby crown':'Nearby crowns',tone:null,text,links:nums.map(n=>({text:n,href:href(n)})).filter(l=>l.href)}};
+  }
+  // On a crown: the Council records left between crowns that name it.
+  function nearbyRecordsLine(c){
+    if(!hasCrown(c))return null;
+    const rows=candidateRows(c,'nearby_record');if(!rows.length)return null;
+    const Id=dep('ALTOTreeId');
+    const where=e=>e.edge===null?e.number:e.edge<=0?`${e.number} (recorded position inside this crown)`:`${e.number} (recorded position ${edgeText(e.edge)} m outside this crown)`;
+    const text=rows.length===1
+      ?`${where(rows[0])}, possibly this tree. It is not linked to a crown: it keeps its own marker and number, and is not counted as a separate tree.`
+      :`${andList(rows.map(where))}, each possibly this tree. They are not linked to a crown: each keeps its own marker and number, and is not counted as a separate tree.`;
+    return {key:'nearby_records',label:rows.length===1?'Another Council record here':'Other Council records here',tone:null,text,
+      links:Id?rows.map(e=>({text:e.number,href:Id.url(e.number)})):[]};
+  }
+  const nearbyCrownsLine=c=>nearbyCrowns(c)?.line||null;
+  // Still standing? (dataset status_labels; unit ts.status_labels): an accepted KYTE ground visit's report, by month only. It
+  // labels the tree and removes nothing. No contributor's name or words are read.
+  const STATUS_LABEL={gone:'Reported gone',stump:'Reported as a stump',dead:'Reported dead',replaced:'Reported replaced by another tree'};
+  const monthWords=m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(String(m??''))?new Date(`${m}-15T00:00:00Z`).toLocaleDateString('en-NZ',{month:'long',year:'numeric',timeZone:'UTC'}):null;
+  function standingLine(c,site){
+    const rows=rowsOf(c.record?.datasets?.status_labels).filter(e=>STATUS_LABEL[e.status_label]&&e.source==='kyte'&&monthWords(e.month)).sort((a,b)=>String(b.month).localeCompare(String(a.month)));
+    const e=rows[0];if(!e)return null;
+    return {key:'still_standing',label:'Still standing?',tone:'warn',text:`${STATUS_LABEL[e.status_label]} at a KYTE ground visit, ${monthWords(e.month)}. The marker, number and records stay.`,
+      links:[{text:'How visits are used',href:`${site}/${METHODS65}#status`}]};
+  }
+  // Genus suggestion (dataset genus_suggestion; unit sm1.display): the aerial-photo model's genus with its score band, as a
+  // suggestion; it never replaces the name or the species line. The model is trained with the Council's 2025 street-tree scans,
+  // so the line carries their credit (gates decision 1; BUILD_PLAN: the display line with its confidence and the Council credit).
+  const GENUS_BAND={high:'high score band',medium:'medium score band'};
+  function genusLine(c,site){
+    const e=one(c.record?.datasets?.genus_suggestion);if(!e||!GENUS_BAND[e.band]||!/^[A-Z][a-z]+$/.test(String(e.genus??'')))return null;
+    const common=said(e.common);
+    return {key:'genus_suggestion',label:'Genus suggested by the aerial-photo model',tone:null,
+      text:`Possibly ${e.genus}${common?`, ${common}`:''} (model), ${said(e.band_text)||GENUS_BAND[e.band]}. A machine-learning suggestion from aerial photographs, not a recorded species. The model was trained on trees that include ${GREEHILL_CREDIT}.`,
+      links:[{text:'Method',href:`${site}/${METHODS65}#genus-suggestion`}]};
+  }
+  // Trunk position (dataset tree_position_v65; unit lean, WAVE2_GATES lean note of 20 Nov 2026, "When public"). Products write
+  // the dataset only when the layer outcomes make lean public, so a release 6.4 record, and a release 6.5 record with lean
+  // internal, holds none and shows no trunk estimate. A row gives a trunk position only when all of these hold; any other row
+  // gives nothing (the reader fails closed):
+  //   method_id is attributes.lean@1 and position_basis is estimated_trunk (a moved crown; crown_top rows are not moved);
+  //   the crown top and the trunk each have a WGS84 point and a grid point (metres, the release's own grid), and the two
+  //   offsets they give agree (the grid's scale is within 0.1% here; LEAN_AGREE);
+  //   the offset from the crown top is more than the trunk's own r68 radius less LEAN_TIE_M (LN2's move rule, a tie as LN2
+  //   decided it) and at most LEAN_MAX_M.
+  // The crown top stays the tree's height point and position for its number, links and totals (LN3); the page draws the
+  // trunk marker with its r68 circle beside it (tree-page.js), in an existing colour (C1).
+  const LEAN_METHOD='attributes.lean@1';
+  const POSITION_BASIS={estimated_trunk:'Estimated trunk position',crown_top:'Crown top (not moved)'};
+  const TRUNK_LABEL='Estimated trunk position';
+  // LEAN_TIE_M: an offset equal to r68 as stored (a grid difference carries floating-point noise of about 1e-10 m) is a tie. LN2
+  // decides in float64 on the stored columns, so a tie can be moved; the tool shows a moved tie and does not decide it again.
+  const LEAN_MAX_M=30,LEAN_TIE_M=1e-6,LEAN_AGREE={m:0.05,frac:0.005},CIRCLE_STEPS=64;
+  // Metres per degree of latitude and of longitude at a latitude (WGS84 series), for a few metres around a point.
+  const mPerDeg=lat=>{const p=lat*Math.PI/180;return [111132.954-559.822*Math.cos(2*p)+1.175*Math.cos(4*p),111412.84*Math.cos(p)-93.5*Math.cos(3*p)];};
+  function leanPoint(lon,lat,x,y){
+    const p=[num(lon),num(lat),num(x),num(y)];
+    if(p.some(v=>v===null)||Math.abs(p[0])>180||Math.abs(p[1])>90)return null;
+    return {lon:p[0],lat:p[1],x:p[2],y:p[3]};
+  }
+  function position65(c){
+    const e=one(c.record?.datasets?.tree_position_v65);
+    if(!e||e.method_id!==LEAN_METHOD||e.position_basis!=='estimated_trunk')return null;
+    const top=leanPoint(e.crown_top_lon,e.crown_top_lat,e.crown_top_x,e.crown_top_y),trunk=leanPoint(e.trunk_lon,e.trunk_lat,e.trunk_x,e.trunk_y),r=num(e.trunk_r68_m);
+    if(!top||!trunk||r===null||!(r>0)||r>LEAN_MAX_M)return null;
+    const offset=Math.hypot(trunk.x-top.x,trunk.y-top.y),[my,mx]=mPerDeg((top.lat+trunk.lat)/2);
+    const offsetLL=Math.hypot((trunk.lon-top.lon)*mx,(trunk.lat-top.lat)*my);
+    if(Math.abs(offset-offsetLL)>LEAN_AGREE.m+LEAN_AGREE.frac*offset)return null;
+    if(!(offset>r-LEAN_TIE_M)||offset>LEAN_MAX_M)return null;
+    const [ty,tx]=mPerDeg(trunk.lat),circle=[];
+    for(let i=0;i<=CIRCLE_STEPS;i++){const a=2*Math.PI*(i%CIRCLE_STEPS)/CIRCLE_STEPS;circle.push([trunk.lon+r*Math.cos(a)/tx,trunk.lat+r*Math.sin(a)/ty]);}
+    return {label:TRUNK_LABEL,top:{lon:top.lon,lat:top.lat},trunk:{lon:trunk.lon,lat:trunk.lat},r68:r,offset,circle,method:LEAN_METHOD};
+  }
+  // The line's words (the lean note, item 10 and order step 12: the methods and tree-page sentence needs Tim's yes after the
+  // gate run and before staging; no accuracy figure is given until it comes from the gate run's decision frame). The words
+  // say machine learning; the model's training trees are credited as the other models' are (decision 1).
+  const trunkText=t=>`The trunk marker is at the trunk position estimated from the 2024 LiDAR crown, ${nf(t.offset,1)} m from the crown top. `+
+    `The circle around it, radius ${nf(t.r68,1)} m, shows the estimate’s uncertainty. A machine-learning estimate from a model trained on trees that include ${GREEHILL_CREDIT}. `+
+    'The height is measured at the crown top, which is kept.';
+  function trunkLine(c){
+    const t=position65(c);if(!t)return null;
+    return {key:'trunk_position',label:TRUNK_LABEL,tone:null,text:trunkText(t)};
+  }
+  // Provenance classes (release 6.5 first-pass provenance): the full-record schema may give, per dataset, each field's class,
+  // source and method ({provenance:{<field>:{class,source,method_id}}}). A value whose dataset and field are listed carries its
+  // class; a value that is not listed keeps the provenance it had.
+  const VALUE_CLASS={measured:'Measured',from_record:'From a record',modelled:'Modelled (an estimate)',derived:'Derived from other values',registry:'From ALTO’s registry'};
+  function provDictOf(schema){
+    const out={};
+    for(const d of Array.isArray(schema?.datasets)?schema.datasets:[]){
+      if(!d||typeof d.key!=='string'||!d.provenance||typeof d.provenance!=='object')continue;
+      for(const [f,p] of Object.entries(d.provenance))if(p&&VALUE_CLASS[p.class])out[`${d.key}.${f}`]={class:p.class,source:said(p.source),method:said(p.method_id)};
+    }
+    return Object.keys(out).length?out:null;
   }
 
   // ---------- release cautions (tool 0.2.9) ----------
@@ -593,9 +811,13 @@
   // every record of its tree, "link" on the record it checks). Where a record carries one, its level replaces height_check's
   // or link_check's (release 6.3's rows, kept as published), a cleared check included, so the page agrees with the tile's
   // hchk and lchk (P7 Q6).
+  // Release 6.5 (tool 0.2.19): a checks_v65 row (same shape; the height evidence rule `structure`) outranks checks_v64's.
   function rerun(r,kind){
-    const rows=r?.datasets?.checks_v64;
-    return (Array.isArray(rows)?rows:rows?[rows]:[]).find(x=>x&&x.check===kind)||null;
+    for(const k of ['checks_v65','checks_v64']){
+      const rows=r?.datasets?.[k],hit=(Array.isArray(rows)?rows:rows?[rows]:[]).find(x=>x&&x.check===kind)||null;
+      if(hit)return hit;
+    }
+    return null;
   }
   function checksOf(c){
     const d=c.record?.datasets||{},p=c.props||{},rep=(c.members||[]).find(m=>m?.tree_id&&m.tree_id===d.identity?.current_primary_tree_id)||null;
@@ -603,6 +825,7 @@
     const hc=h64||d.height_check||rep?.datasets?.height_check||null,FD=dep('ALTOFields');
     const level=hc?.level==='implausible'||hc?.level==='check'?hc.level:h64?null:FD?.heightCheck(p)||null;
     const height=level?{level,label:level==='implausible'?'Height not plausible':'Height to check',note:hc?.note||null,rules:hc?.rules||null}:null;
+    if(height&&isStructure(height))Object.assign(height,{label:STRUCTURE_LABEL,structure:true});
     const links=[];
     for(const r of [c.record,...(c.members||[])]){
       const lc=rerun(r,'link')||r?.datasets?.link_check;if(!lc||!['check','likely_different'].includes(lc.level))continue;
@@ -652,6 +875,7 @@
 
   // ---------- key measurements ----------
   function measures(env,c){
+    if(c.provDict&&!env.provDict)env={...env,provDict:c.provDict};
     const d=c.record?.datasets||{},s=c.summary,z=s.size,rec=d.record||{},gf=d.growth_form,cr=d.crown||{},a=d.assets||{},v=d.services||{},o=d.outline;
     const S=dep('ALTOSources');
     const flown=gf?.lidar_flight_date?dated(gf.lidar_flight_date,'flown '):SURVEY_2024.captured;
@@ -660,7 +884,7 @@
     // A flagged height (release 6.3 height check) or, in releases without the flag, the page's 55 m rule: the caution
     // every value computed from the height carries.
     const chk=checksOf(c),NC=notComputed(env),tall=chk.height?true:!s.release63&&isTall(z.height);
-    const tallText=chk.height?(chk.height.level==='implausible'?HEIGHT_IMPLAUSIBLE_TEXT:HEIGHT_CHECK_TEXT):TALL_TEXT;
+    const tallText=chk.height?(chk.height.structure?STRUCTURE_TEXT:chk.height.level==='implausible'?HEIGHT_IMPLAUSIBLE_TEXT:HEIGHT_CHECK_TEXT):TALL_TEXT;
     const out={};
     const put=(x,extra={})=>{if(x){Object.assign(x,extra);out[x.key]=x;}return x;};
     // Species: as the source recorded it, in its display form (the source's own text is kept as "Species as supplied").
@@ -682,6 +906,19 @@
       uncertainty:{text:`Survey vertical accuracy ${SURVEY_2024.vertical}${hsp?`; ${hsp} m across ${hs.length} estimates in this record (segmentations and canopy height samples)`:''}`,
         low:hsp?Math.min(...hs):null,high:hsp?Math.max(...hs):null,basis:hsp?'spread of this record’s estimates':'survey specification'}}),
       {range:hsp?rangeOf(Math.min(...hs),Math.max(...hs),'m','spread of this record’s height estimates'):null}),{flag:tall?'tall':null,caution:tall?tallText:null,check:chk.height?.level||null});
+    // Release 6.5 (tool 0.2.19, dataset height_v65): the height above is the height as surveyed and stays the one compared and
+    // counted; a corrected height is shown beside it, never for a crown whose listed height is not plausible.
+    const h65=height65(c);
+    if(h65&&out.height){out.height.label='Height as surveyed (2024 LiDAR)';out.height.ownLabel=true;if(chk.height?.structure)out.height.structure=true;}
+    if(h65&&h65.corrected!==null&&chk.height?.level!=='implausible'){
+      const w=inTen(h65.pct),rb=`likely range (${w||'interval'} trees)`;
+      put(q(env,'heightCorrected','Corrected height',h65.corrected,'m','model',prov(env,'heightCorrected',{source:`ALTO height correction (release 6.5), fitted on ${GREEHILL_CREDIT}`,date:flown,
+        method:h65.method||'height_v65',dataset:'height_v65',field:'height_corrected_m',
+        note:`The height as surveyed plus ${HEIGHT_OFFSET_BASIS[h65.basis]}, from trees measured on the ground by scanner. The height as surveyed stays the tree’s height for comparisons, maxima, checks and totals.${h65.flag?' Outside the range the correction was fitted on; read it as a guide only.':''}`,
+        uncertainty:h65.low!==null?{text:`Likely range (${w||'interval'}) ${nf(h65.low,1)}–${nf(h65.high,1)} m`,low:h65.low,high:h65.high,basis:rb}:null}),
+        {range:h65.low!==null?rangeOf(h65.low,h65.high,'m',rb):null}),{rangeLabel:`Likely range (${w||'interval'})`,rangeNote:h65.low!==null?null:'No range stored for this value',
+        how:`Release 6.5 correction of the surveyed height${h65.flag?'; outside the fitted range':''}`,ownLabel:true,flag:h65.flag?'outside_fitted_range':null});
+    }
     // Crown area: segmented crown cells; other segmentations of the same survey give the spread. The 400 m² limit and the
     // small-crown bias are said with it.
     const as=[num(cr.crown_area_m2),num(o?.outline_area_m2),num(d.previous_crown_v4?.crown_area_m2),num(d.previous_crown?.crown_area_m2)].filter(x=>x!==null&&x>0);
@@ -718,13 +955,39 @@
         uncertainty:tsp?{text:`Model spread (${n} models) ${tsp} cm; not a calibrated range`,low:tk.low,high:tk.high,basis:'spread across models'}:null}),
         {range:tsp?rangeOf(tk.low,tk.high,'cm','spread across trunk models',0):null}),{rangeLabel:`Model spread (${n} models)`,rangeNote:tsp?null:NC,...extra});
     };
+    // Release 6.5 (tool 0.2.19, dataset dbh_v65): the release's trunk-diameter estimate with its 80% interval and flag. A
+    // measured value stays first (gate D8) and the estimate is shown beside it; release 6.4's estimate stays, labelled as
+    // that release's (D7), and the value the benefit estimates use is labelled as their input. The estimate states no
+    // measuring height (D9). Root space and the benefits keep release 6.4's trunk values.
+    const t65=dbh65Shown(c,chk);
+    const dbhQ=(key,label,t,extra={})=>{
+      const fl=dbhFlagText(t),rb='likely range (8 in 10 trees)';
+      return put(q(env,key,label,t.central,'cm','model',prov(env,key,{source:`ALTO trunk-diameter model (release 6.5), fitted on ${GREEHILL_CREDIT}`,date:{iso:null,text:'not measured'},
+        method:t.method||'dbh_v65',dataset:'dbh_v65',field:'dbh_cm',
+        note:[`Estimated from the crown’s size and height${t.genusBasis?`, ${DBH_GENUS_BASIS[t.genusBasis]}`:''}; not measured.`,dbhHeightText(t),
+          `For a tree with several stems, which stem measure the estimate stands for is ${t.stemMeasure?`as the source states it: ${t.stemMeasure}`:'not stated by the source'}.`,fl].filter(Boolean).join(' '),
+        uncertainty:t.low!==null?{text:`Likely range (8 in 10 trees) ${nf(Math.round(t.low))}–${nf(Math.round(t.high))} cm${t.flag?'; wider outside the fitted range':''}`,low:t.low,high:t.high,basis:rb}:null}),
+        {range:t.low!==null?rangeOf(t.low,t.high,'cm',rb,0):null}),{rangeLabel:'Likely range (8 in 10)',rangeNote:t.low!==null?null:'No range stored for this value',
+        how:`Release 6.5 model${t.flag?'; outside the range it was fitted on':''}`,measuringHeight:dbhHeightText(t),flag:t.flag?'outside_fitted_range':null,flagText:fl,v65:true,ownLabel:true,...extra});
+    };
     if(tk?.field)put(fieldQ(env,'trunkDiameter',tk.field));
     else if(tk?.kind==='measured')put(q(env,'trunkDiameter',`Trunk diameter at ${TRUNK_HEIGHT_M} m`,tk.central,'cm','measured',prov(env,'trunkDiameter',{source:SOURCE.kyte,date:live.observed_on?{iso:null,text:live.observed_on}:null,
       method:{id:null,text:live.circumference_cm?`Circumference tape at ${tapeAt(live.measuring_height_m)}, divided by π`:`Diameter tape at ${tapeAt(live.measuring_height_m)}`,href:null},dataset:'ground'})));
+    else if(t65)dbhQ('trunkDiameter','Trunk diameter',t65);
     else if(tk)modelled('trunkDiameter',`Trunk diameter at ${TRUNK_HEIGHT_M} m`,tk);
     // A tree measured in the field keeps ALTO's estimate (each value at its own height).
     const est=c.field?.length?trunkModels(env,c):null;
-    if(est)modelled('trunkEstimate',`Trunk diameter at ${TRUNK_HEIGHT_M} m, ALTO estimate`,est,{how:`${est.basis}, at ${TRUNK_AT}`});
+    if(t65&&tk?.kind==='measured')dbhQ(c.field?.length?'trunkEstimate':'trunkEstimate65','Trunk diameter, release 6.5 estimate',t65);
+    else if(est)modelled('trunkEstimate',`Trunk diameter at ${TRUNK_HEIGHT_M} m, ALTO estimate`,est,{how:`${est.basis}, at ${TRUNK_AT}`});
+    if(t65){
+      const m64=trunkModels(env,c);
+      if(m64)modelled('trunkEstimate64',`Trunk diameter at ${TRUNK_HEIGHT_M} m, release 6.4 estimate`,m64,{how:`${m64.basis}, as published in release 6.4`,ownLabel:true});
+      const bi=num(v.dbh_cm_est);
+      if(bi!==null&&bi>0)put(q(env,'trunkBenefits','Trunk diameter used for the benefit estimates',bi,'cm','model',prov(env,'trunkBenefits',{source:SOURCE.alto,date:{iso:null,text:'not measured'},
+        method:v.method_id||'valuation_',model:modelOf(env,'services',v.method_id||null),dataset:'services',field:'dbh_cm_est',
+        note:'The benefit estimates’ input: the benefit-equation model of release 6.4, unchanged in release 6.5. The benefits are not recomputed from the release 6.5 estimate.'})),
+        {rangeNote:NC,how:'Input to the benefit estimates (release 6.4 model)',ownLabel:true});
+    }
     // BS 5837 root protection radius (a UK standard): 12 × the trunk estimate, kept for comparison below the dripline radius
     // and, for a scheduled tree, the Unitary Plan protected root zone (extras()).
     const rt=d.roots;
@@ -1184,7 +1447,9 @@
   // methods pages and the changelog give it). A record carries what each release left on it.
   const RELEASES=[{key:'v4',label:'4',date:'2026-09-18'},{key:'v5',label:'5',date:'2026-09-23'},{key:'v5.1',label:'5.1',date:'2026-10-08'},
     {key:'v5.2',label:'5.2',date:'2026-10-10'},{key:'v6',label:'6',date:'2026-10-12'},{key:'v6.1',label:'6.1',date:'2026-10-13'},{key:'v6.2',label:'6.2',date:'2026-10-13'},
-    {key:'v6.3',label:'6.3',date:'2026-10-17'},{key:'v6.4',label:'6.4',date:'2026-10-19'}];
+    {key:'v6.3',label:'6.3',date:'2026-10-17'},{key:'v6.4',label:'6.4',date:'2026-10-19'},
+    // Release 6.5: the date of its dataset_version (metro-2026.11.06-pointcloud-v6.5), as for every release; AKL_trees release_tools/tool_v65.py checks it.
+    {key:'v6.5',label:'6.5',date:'2026-11-06'}];
   const relOrder=key=>RELEASES.findIndex(x=>x.key===key);
   const relDate=key=>{const r=RELEASES.find(x=>x.key===key);return r?dated(r.date):null;};
   // "reviewer correction v61" -> "reviewer correction release 6.1": releases are named in words.
@@ -1339,6 +1604,8 @@
     const tree_id=id||record?.tree_id||props?.tree_id;
     const summary=T.from(props||{tree_id},record||null);
     const c={id:tree_id,record,schema,members,summary,live,props:props||null};
+    // Release 6.5: the schema's provenance dictionary, where it has one (not enumerable: a 0.2.18 context reads the same).
+    const pd=provDictOf(schema);if(pd)Object.defineProperty(c,'provDict',{value:pd,enumerable:false});
     // The tree's permanent number (data release 6.1 on): the full record's tree_number, the map feature's tn, or the
     // number the request resolved to. Before 6.1 there is none and the record ID stays the tree's only ID.
     const tn=record?.datasets?.tree_number||null;
@@ -1367,6 +1634,8 @@
       // The crown's own measures first; extras() adds the dripline radius (equal-area until a page has the outline) and,
       // for a scheduled tree, the protected root zone, so every surface that shows the record has them.
       rec.measures=measures(E,c);rec.measureOrder=Object.keys(rec.measures);extras(rec);rec.lines=releaseLines(E,c);rec.council=councilRecords(E,c);rec.identifiers=withOctoberIds(rec.identifiers,c);
+      // Release 6.5 (tool 0.2.19): a moved crown's estimated trunk, for the page's map (only where the record holds one).
+      const tp=position65(c);if(tp)rec.trunkPosition=tp;
       rec.records=records(E,c);rec.moreRecords=Math.max(0,(memberCount??members.length)-members.length);
       rec.bySource=bySource(E,c);rec.outline=outline(E,c);rec.lidar=lidar(E,c);rec.species=species(E,c);
       rec.surveys=surveys(E,c);rec.surveyChange=surveyChange(E,c);rec.setting=setting(E,c);rec.benefits=benefits(E,c);rec.lifeStage=lifeStage(E,c);rec.replacement=replacement(E,c);rec.roots=roots(E,c);
@@ -1806,7 +2075,7 @@
     rec.place={...(rec.place||{}),parcel:out};rec.provenance=collectProvenance(rec);return out;
   }
   const inited=new WeakSet();
-  // Planting dates from the aerial photographs (held for release 6.5, not in release 6.4; release_tools/derived_v64.py stage tool_derived): derived
+  // Planting dates from the aerial photographs (held for release 6.6, not in releases 6.4 and 6.5; release_tools/derived_v64.py stage tool_derived): derived
   // product `planting` (planting_v1/index.json: schema alto.tree-planting/1, path and shards, and `basis`, the method of each
   // basis key with its line and the photo surveys of each year), read by tree number like tree_inat. An entry is
   // {planted_about, first_seen, absent_in, basis} (basis "aerial_photos"; first_seen and absent_in are photo years), or
@@ -1933,7 +2202,9 @@
   const api={SCHEMA,SOURCE,SURVEY_2024,METHODS,RELEASES,MIN_STREET_N,scheduleWords,otherRules,decodePoints,loadPoints,load,loadMembers,assemble,fromTile,enrich,fromMap,parcel:(rec,env,pid)=>parcel(rec,envOf(env,env.metadata||rec._env?.metadata||null),pid),setLive,toJSON,percentile,exact,tileOf,fnvShard,methodRef:(m,env={})=>methodRef(envOf(env),m),envOf,
     TALL_M,TALL_TEXT,HEIGHT_IMPLAUSIBLE_TEXT,HEIGHT_CHECK_TEXT,checksOf,releaseLines,maximaBlocked,MERGE_CAP_M2,NEAR_CAP_M2,NEAR_CAP_TEXT,SMALL_BIAS_TEXT,HEIGHT_DEF,NO_CHANGE_M,isTall,extras,modelOf:(env,component,id)=>modelOf(envOf(env),component,id),
     relWords,recite,problemHref,photoHref,KAURI_PHOTO,COORD_DP,coordText,mapLinks,location,nearLine,nztm,fromNztm,
-    FIELD_PATH,fieldFile:(env={})=>fieldFile(envOf(env,env.metadata||null)),fieldTrunk,octoberIds,plantingOf,_internal:{receiptItems,historyFromRecord,completeRows,rankEntry,irrEntry,derivedUrls,trunk,rpaRadius,RPA_FACTOR,RPA_AREA_CAP_M2,rateClass,farthest,farthestFromTop,crownTop,nztm,inOutline,outlineCentre,clearCache:()=>cache.clear(),clearField:()=>{fieldRead=null;fieldNow=null;},fieldEntries,dayRange,trunkModels}};
+    FIELD_PATH,fieldFile:(env={})=>fieldFile(envOf(env,env.metadata||null)),fieldTrunk,octoberIds,plantingOf,
+    // Release 6.5 (tool 0.2.19): the readers of the release's new datasets and their words.
+    v65:{dbh65,height65,isStructure,linkLine,lineageLine,nearbyCrowns,nearbyRecordsLine,candidateRows,CANDIDATE_ROLE,CANDIDATE_MAX,standingLine,genusLine,position65,trunkLine,POSITION_BASIS,LEAN_METHOD,TRUNK_LABEL,LEAN_MAX_M,provDictOf,DBH_FLAG_WORDS,HEIGHT_OFFSET_BASIS,LINK_TIER,STATUS_LABEL,GENUS_BAND,VALUE_CLASS,STRUCTURE_LABEL,STRUCTURE_TEXT,MEASURING_HEIGHT_NONE,GREEHILL_CREDIT,METHODS65},_internal:{receiptItems,historyFromRecord,completeRows,rankEntry,irrEntry,derivedUrls,trunk,rpaRadius,RPA_FACTOR,RPA_AREA_CAP_M2,rateClass,farthest,farthestFromTop,crownTop,nztm,fromNztm,inOutline,outlineCentre,clearCache:()=>cache.clear(),clearField:()=>{fieldRead=null;fieldNow=null;},fieldEntries,dayRange,trunkModels}};
   root.ALTOTreeRecord=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis==='undefined'?window:globalThis);

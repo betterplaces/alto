@@ -11,6 +11,10 @@ const web=path.join(__dirname,'..','..','web')+'/';
 const read=f=>fs.readFileSync(web+f,'utf8');
 const MENU='<nav class="site-nav" aria-label="ALTO pages"><ul><li><a href="./">Map</a></li><li><a href="./maxima.html">Species maxima</a></li>'+
   '<li><a href="./methods.html">Methods</a></li><li><a href="./credits.html">Sources and credits</a></li><li><a href="./kyte/">KYTE</a></li></ul></nav>';
+// The map's two menus also carry Tree of the Week after Map, as the live home page has it since 4 Dec 2026 (the page
+// itself is served from /tree-of-the-week/, outside the tool).
+const TOTW='<li><a href="/tree-of-the-week/">Tree of the Week</a></li>';
+const MENU_MAP=MENU.replace('<li><a href="./">Map</a></li>','<li><a href="./">Map</a></li>'+TOTW);
 const navs=html=>[...html.matchAll(/<nav class="site-nav[^"]*"[\s\S]*?<\/nav>/g)].map(m=>m[0]);
 const plain=n=>n.replace(/ aria-current="(page|true)"/g,'').replace(/ data-site-link="kyte\/"/g,'').replace(/class="site-nav [^"]+"/,'class="site-nav"');
 const current=n=>{const m=/<a href="[^"]*" aria-current="(page|true)"[^>]*>([^<]+)<\/a>/.exec(n);return m?`${m[2]}:${m[1]}`:null;};
@@ -20,7 +24,7 @@ for(const [f,cur] of Object.entries(PAGES)){
   const html=read(f),ns=navs(html);
   assert.equal(ns.length,f==='index.html'?2:1,`${f}: the menu (the map: one under the panel heading, one in the phone sheet's foot)`);
   for(const n of ns){
-    assert.equal(plain(n),MENU,`${f}: the same menu, in the same order`);
+    assert.equal(plain(n),f==='index.html'?MENU_MAP:MENU,`${f}: the same menu, in the same order`);
     assert.equal(current(n),cur,`${f}: current page`);
     assert.ok(!/<svg|<img|class="ico/.test(n),`${f}: text only`);
   }
@@ -46,7 +50,8 @@ for(const [f,cur] of Object.entries(PAGES)){
 for(const f of ['maxima.html','credits.html','methods.html','v62-methods.html','how-alto-is-made.html'])assert.ok(/<\/header>\n<nav class="site-nav"/.test(read(f)),`${f}: under the app bar`);
 assert.ok(/<\/header>\n  <nav class="site-nav"/.test(read('tree.html')),'tree.html: under the sticky bar');
 {const map=read('index.html');assert.ok(/<\/header>\n      <nav class="site-nav lp-site-nav"/.test(map)&&/id="versionChip"[^\n]*\n        <nav class="site-nav sheet-site-nav"/.test(map),'map: panel heading and sheet foot');
-  assert.ok((map.match(/<a href="\.\/kyte\/" data-site-link="kyte\/">KYTE<\/a>/g)||[]).length===2,'map: KYTE follows the site root (beta)');}
+  assert.ok((map.match(/<a href="\.\/kyte\/" data-site-link="kyte\/">KYTE<\/a>/g)||[]).length===2,'map: KYTE follows the site root (beta)');
+  assert.equal(map.split(`<li><a href="./" aria-current="page">Map</a></li>${TOTW}<li><a href="./maxima.html">`).length-1,2,'map: Tree of the Week after Map in both menus, as live');}
 // Every link leads to a page that exists (KYTE lives outside web/).
 for(const href of [...MENU.matchAll(/href="([^"]+)"/g)].map(m=>m[1]).filter(h=>h!=='./kyte/'))assert.ok(fs.existsSync(web+(href==='./'?'index.html':href.slice(2))),href);
 // CSS: not sticky; separators hidden from screen readers; the current page bold as well as coloured; lined up per page.
@@ -62,12 +67,12 @@ for(const href of [...MENU.matchAll(/href="([^"]+)"/g)].map(m=>m[1]).filter(h=>h
 {
   const html=read('methods.html');
   const rel=[...html.matchAll(/<li class="mi-release[^"]*" data-release="([^"]+)" id="release-[^"]+"(?: data-from-release="[^"]+" hidden)?>\s*<h3><a href="\.\/([^"]+)"/g)].map(m=>[m[1],m[2]]);
-  assert.deepEqual(rel,[['6.4','v64-methods.html'],['6.3','v63-methods.html'],['6.2','v62-methods.html'],['6.1','v61-methods.html'],['6','v6-methods.html'],['5.2','v52-methods.html'],['5.1','v51-methods.html'],['5','v5-methods.html']],'newest first');
+  assert.deepEqual(rel,[['6.5','v65-methods.html'],['6.4','v64-methods.html'],['6.3','v63-methods.html'],['6.2','v62-methods.html'],['6.1','v61-methods.html'],['6','v6-methods.html'],['5.2','v52-methods.html'],['5.1','v51-methods.html'],['5','v5-methods.html']],'newest first');
   for(const [,f] of rel)assert.ok(fs.existsSync(web+f),f);
   assert.ok(/<li class="mi-release is-current" data-release="6\.2"[^>]*>\s*<h3><a href="\.\/v62-methods\.html" aria-current="true">/.test(html)&&html.includes('<span class="mi-current"> · Current release</span>'),'release 6.2 marked current, in words');
   // Releases 6.3 and 6.4 are listed before they go live (tools 0.2.12 and 0.2.18 ship ahead of the data); methods-index.js
   // marks one current once the site's release metadata names it.
-  assert.equal((html.match(/<span class="mi-current" hidden>/g)||[]).length,7,'the others not marked');
+  assert.equal((html.match(/<span class="mi-current" hidden>/g)||[]).length,8,'the others not marked (tool 0.2.19: release 6.5 listed before it goes live)');
   assert.ok(html.includes('<script src="./methods-index.js?v=')&&!/<script>(?!window\.)/.test(html),'no inline script');
   // methods-index.js moves the mark to the release the site serves.
   const items=rel.map(([r])=>{const a={attrs:{},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}},mark={hidden:r!=='6.2'},cls=new Set(r==='6.2'?['is-current']:[]);
@@ -100,6 +105,6 @@ function finish(){
   { const sl=build.slice(build.indexOf('def site_links(html, root):'),build.indexOf('CREDITS_PAGE ='));
     assert.ok(/if root in \('', '\.'\):\n\s+return html/.test(sl)&&sl.includes(`.replace('href="./methods.html', f'href="{root}/methods.html')`)&&sl.includes(`.replace('href="./kyte/"', f'href="{root}/kyte/"')`)&&
       sl.includes(`.replace('href="./how-alto-is-made.html', f'href="{root}/how-alto-is-made.html')`)&&sl.includes(`re.sub(r'href="\\./(v\\d+-methods\\.html)', lambda m: f'href="{root}/{m.group(1)}'`),'beta: Methods, the release methods pages and KYTE at the site root'); }
-  assert.ok(/'v64-methods\.html', 'methods\.html', 'how-alto-is-made\.html'\)/.test(build)&&/SKIP = \{[^}]*'methods\.html', 'methods-index\.js', 'how-alto-is-made\.html'/.test(build),'methods index: stamped in a public build, read from the site root in a beta build');
+  assert.ok(/'v65-methods\.html', 'methods\.html', 'how-alto-is-made\.html'\)/.test(build)&&/SKIP = \{[^}]*'methods\.html', 'methods-index\.js', 'how-alto-is-made\.html'/.test(build),'methods index: stamped in a public build, read from the site root in a beta build');
   console.log('site menu: the same text menu on every page, the methods index, the girth link, About on KYTE and the build checked');
 }

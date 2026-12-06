@@ -63,7 +63,7 @@ for(const id of Object.keys(F.trees)){
     assert.equal(cell.includes('badge-estimate'),q.kind==='model',`${id} ${k}: Estimate badge for kind ${q.kind}`);
     const pop=I.provenance(q,rec);
     assert.ok(/<dt>Source<\/dt>/.test(pop)&&/<dt>Release<\/dt>/.test(pop)&&pop.includes(rec.id),`${id} ${k}: provenance popover`);
-    assert.ok(pop.includes('Release 6 · 11 Oct 2026 · Tool 0.2.18 · Preview'),`${id} ${k}: release named by its number and date`);
+    assert.ok(pop.includes('Release 6 · 11 Oct 2026 · Tool 0.2.19 · Preview'),`${id} ${k}: release named by its number and date`);
   }
   // Trunk measuring height, the New Zealand convention from tool 0.2.15: 1.4 m, never the earlier 1.3 m above the uphill ground.
   if(rec.measures.trunkDiameter)assert.ok(I.metric(rec,'trunkDiameter').includes('Trunk diameter at 1.4 m'),`${id}: trunk card at 1.4 m`);
@@ -149,7 +149,7 @@ assert.ok(/@media screen and \(max-width: 759px\)[\s\S]*\.ti-bar-nav a \{[^}]*mi
 assert.ok(!/@media \(max-width/.test(css),'narrow layouts are for screens; print keeps the wide layout');
 // The citation names the release by its date, with its number for exactness; no development-build wording.
 const cite=require(web+'version.js').citation({treeId:DET,metadata:META});
-assert.ok(cite.includes('Release 11 Oct 2026 (release 6, preview), tool 0.2.18')&&!/development build|Data v6/.test(cite),cite);
+assert.ok(cite.includes('Release 11 Oct 2026 (release 6, preview), tool 0.2.19')&&!/development build|Data v6/.test(cite),cite);
 // ---- Release 6.2 records: the 22 trees the 13 Oct 2026 review names (fixtures/tree-records-v62.json) ----
 {
   const F62=require('./fixtures/tree-records-v62.json'),M62=F62.metadata;

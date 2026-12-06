@@ -8,7 +8,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const web=path.join(__dirname,'..','..','web')+'/';
-const PAGES={'v5-methods.html':'5','v51-methods.html':'5.1','v52-methods.html':'5.2','v6-methods.html':'6','v61-methods.html':'6.1','v62-methods.html':'6.2','v63-methods.html':'6.3','v64-methods.html':'6.4'};
+const PAGES={'v5-methods.html':'5','v51-methods.html':'5.1','v52-methods.html':'5.2','v6-methods.html':'6','v61-methods.html':'6.1','v62-methods.html':'6.2','v63-methods.html':'6.3','v64-methods.html':'6.4','v65-methods.html':'6.5'};
 const read=f=>fs.readFileSync(web+f,'utf8');
 for(const [f,rel] of Object.entries(PAGES)){
   const html=read(f);
@@ -16,7 +16,12 @@ for(const [f,rel] of Object.entries(PAGES)){
   assert.match(html,new RegExp(`<dt>Release</dt><dd>${rel.replace('.','\\.')}</dd>`),`${f}: release ${rel}`);
   for(const other of Object.keys(PAGES))assert.ok(html.includes(`href="./${other}"`),`${f}: links ${other}`);
   assert.ok(!/laser survey/i.test(html),`${f}: says "LiDAR survey", not "laser survey"`);
-  assert.ok(!/\bby (hand|eye)\b|hand-labelled|human-labelled/i.test(html),`${f}: no claim that people made the labels`);
+  // Tim's approved M2 (AKL_trees docs/v65/PUBLIC_SENTENCES_v65.md, his yes of 17 Nov 2026) says "reviewed by eye" of his own
+  // review of the height cards: the one place those words may stand (gate owner, 28 Nov 2026), on the release 6.5 page only.
+  const M2=/Each was reviewed by eye on its laser returns and the aerial photo, and <span data-fact="hb_flagged_trees" data-format="n"[^>]*>[^<]*<\/span> were judged not to be the tree\./;
+  const own=f==='v65-methods.html'?html.replace(M2,''):html;
+  if(f==='v65-methods.html')assert.equal((html.match(/by eye/g)||[]).length,1,'v65-methods.html: "by eye" once, in M2');
+  assert.ok(!/\bby (hand|eye)\b|hand-labelled|human-labelled/i.test(own),`${f}: no claim that people made the labels`);
   // SKP-05: i-Tree Eco never names ALTO's method, and release totals are rounded ("about NZ$295 million a year").
   assert.ok(!/using i-Tree methods|made with i-Tree|i-Tree Eco methods|ALTO’s estimates using i-Tree/i.test(html),`${f}: i-Tree Eco does not name ALTO's method`);
   assert.ok(!/[Rr]elease totals[^.]*NZ\$\d{1,3}(,\d{3}){2}|annual benefits[^<.]*: NZ\$\d{1,3}(,\d{3}){2}/.test(html),`${f}: release totals rounded`);

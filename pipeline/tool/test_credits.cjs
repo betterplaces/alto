@@ -137,7 +137,7 @@ const v6=read('v6-methods.html');
 for(const s of ['DINOv2 embeddings (Meta; Apache License 2.0)','LightGBM (Microsoft; MIT licence)','DeepForest (Weecology; MIT licence)','torchvision (BSD 3-Clause)','doi:10.15468/ab3s5x','each under its observer’s licence'])assert.ok(v6.includes(s),'v6 methods: '+s);
 const build=fs.readFileSync(path.join(__dirname,'build_web_beta.py'),'utf8');
 assert.ok(build.includes("CREDITS_PAGE = 'credits.html'")&&/p = out \/ CREDITS_PAGE\n\s+p\.write_text\(site_links\(stamp_assets\(HELD_PARAGRAPH\.sub\('', p\.read_text\(\)\), stamp\), root\)\)/.test(build),'every build ships credits.html with the build stamp, and no held text');
-assert.ok(!/planting dates|Planted about/i.test(read('credits.html').replace(/<!--fill-held\n[\s\S]*?\n-->\n?/g,'')),'credits: no planting date of ALTO\'s while they are held for release 6.5');
+assert.ok(!/planting dates|Planted about/i.test(read('credits.html').replace(/<!--fill-held\n[\s\S]*?\n-->\n?/g,'')),'credits: no planting date of ALTO\'s while they are held for release 6.6');
 assert.ok(!/SKIP = \{[^}]*credits\.html/.test(build),'credits.html is not skipped in the beta build');
 assert.ok(build.includes(`p.write_text(p.read_text().replace(f'"./site-config.js?v={stamp}"', f'"./site-config.js?v={config_stamp}"'))`),'credits.html reads the build\'s site settings');
 assert.ok(build.includes(`'<p><a href="./credits.html">Sources and credits</a> · <a href="./">ALTO map</a></p>'`)&&build.includes(`'<script src="./release-gate.js?v=tool-' + h.escape(version) + '"></script></body></html>\\n'`),'changelog and versioning pages link Sources and credits');

@@ -190,7 +190,12 @@
       reason:hit.extra?.reason||hit.note||null,last_release:hit.extra?.last_release||null,source_id:hit.extra?.source_tree_id||null,
       position:Array.isArray(hit.extra?.p)?{lon:hit.extra.p[0],lat:hit.extra.p[1]}:null};
     const succ=hit.successor==null?[]:Array.isArray(hit.successor)?hit.successor:[hit.successor];
-    if(base.kind==='number')return {...out,number:key,canonical:key,tree_id:hit.detail,status:hit.status,relation:hit.extra?.k||'crown',successors:succ,successor:succ[0]||null};
+    // A merged or retired number shows and opens the tree that took its place (the row's successor), as a record ID
+    // does; the number typed stays in key. A retired number with no successor has no tree to show.
+    if(base.kind==='number'){
+      const moved=hit.status==='merged'||hit.status==='retired',n=moved?succ[0]||null:key;
+      return {...out,number:n,canonical:n,tree_id:hit.detail,status:hit.status,relation:hit.extra?.k||'crown',successors:succ,successor:succ[0]||null};
+    }
     if(hit.status==='current'||hit.status==='member')
       return {...out,number:hit.canonical,canonical:hit.canonical,tree_id:hit.detail||key,status:'current',relation:hit.status==='member'?'member':base.kind==='record'?'marker':'crown'};
     if(hit.status==='merged')

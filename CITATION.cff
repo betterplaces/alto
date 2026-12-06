@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use ALTO, please cite it as below."
 title: "ALTO: Aotearoa Long-term Tree Observatory"
-version: "v6.4 (2026-10-19 Auckland release), tool 0.2.18"
-date-released: 2026-11-02
+version: "v6.5 (2026-11-06 Auckland release), tool 0.2.19"
+date-released: 2026-12-06
 url: "https://alto.org.nz"
 license: PolyForm-Noncommercial-1.0.0
 repository-code: "https://github.com/squirmen/alto"
@@ -41,6 +41,16 @@ references:
     authors:
       - name: "Auckland Council"
     notes: "TreeRegisterPoints, retrieved June 2026. The public service has required a token since October 2026."
+  - type: dataset
+    title: "Tree Register: Auckland Council GeoMaps (Park Asset (Public View))"
+    authors:
+      - name: "Auckland Council"
+    notes: "Retrieved 18 October 2026. Information sourced from Auckland Council and subject to copyright; used with the Council's permission."
+  - type: dataset
+    title: "Auckland Council 2025 street-tree scans"
+    authors:
+      - name: "Auckland Council"
+    notes: "Greehill's 2025 street-tree survey for Auckland Council. Release 6.5 trains or fits its record-link check, trunk-diameter, height and genus models, and trunk positions from lean on the scans; their values for each tree are not published."
   - type: database
     title: "OpenStreetMap"
     authors:

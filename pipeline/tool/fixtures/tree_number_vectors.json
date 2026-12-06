@@ -534,7 +534,7 @@
     "key": "TKYTE01R",
     "kind": "number",
     "status": "merged",
-    "number": "TKYTE01R",
+    "number": "TMCTT6X4",
     "tree_id": null,
     "relation": "crown",
     "successors": [
@@ -558,7 +558,7 @@
     "key": "TKYTE02P",
     "kind": "number",
     "status": "retired",
-    "number": "TKYTE02P",
+    "number": null,
     "tree_id": null,
     "relation": "crown",
     "successors": [],
