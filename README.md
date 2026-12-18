@@ -347,24 +347,20 @@ assessment of an individual tree.
 
 ## Licence
 
-ALTO is open to read, run and build on for noncommercial work, and needs a licence for anything
-commercial.
+ALTO is open to read, run and build on, for any purpose, with credit.
 
-- **Code** is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE). You can use,
-  modify and share it for research, teaching, personal study and other noncommercial purposes.
-  Universities, charities, public research organisations and government bodies can use it on
-  those terms whatever their funding.
-- **Documents** in `docs/` are licensed under [CC BY-NC 4.0](docs/LICENSE.md): share and adapt
-  them for noncommercial purposes with credit.
-- **Commercial use**, including paid services, consulting deliverables or products built on ALTO's
-  code, needs a separate licence from the University of Auckland. Contact Tim Welch.
+- **Code** is licensed under the [MIT License](LICENSE).
+- **Documents** in `docs/` are licensed under [CC BY 4.0](docs/LICENSE.md)
+  ([legal code](https://creativecommons.org/licenses/by/4.0/legalcode)): share and adapt them for any purpose
+  with credit.
 - **ALTO's data** (crowns and their outlines, heights and crown sizes, tree numbers, estimates, the links
-  between records and trees, and the figures built from them) is not covered by the code or document licences. Its terms are at [Using ALTO's data](https://alto.org.nz/terms.html):
-  free for non-commercial use with credit; ask first for commercial use, including consultancy or other paid
-  work for a client, and before copying it in bulk.
+  between records and trees, and the figures built from them) is licensed separately from the code, under
+  CC BY 4.0. Its terms and how to credit ALTO are at [Using ALTO's data](https://alto.org.nz/terms.html).
 - **Third-party material** keeps its own terms: three.js (MIT), MapLibre GL JS and PMTiles (BSD-3-Clause),
-  the Inter typeface (SIL Open Font License 1.1), and the data above, each under its own licence. See
-  [`NOTICE`](NOTICE) and [Sources and credits](https://alto.org.nz/credits.html).
+  the Inter typeface (SIL Open Font License 1.1), and the data above, each under its own licence (Auckland
+  Council and LINZ data under CC BY 4.0, OpenStreetMap under the ODbL 1.0). See [`NOTICE`](NOTICE) and
+  [Sources and credits](https://alto.org.nz/credits.html).
+- The Better Places Lab name and logo are not covered by these licences.
 
 When you use ALTO, cite it as below.
 

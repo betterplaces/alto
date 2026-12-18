@@ -1,20 +1,19 @@
-Required Notice: Copyright (c) 2026 Waipapa Taumata Rau | The University of Auckland (Better Places Lab). https://github.com/squirmen/alto
+Copyright (c) 2026 Waipapa Taumata Rau | The University of Auckland (Better Places Lab). https://github.com/squirmen/alto
 
 ALTO: Aotearoa Long-term Tree Observatory
 
-The software in this repository is licensed under the PolyForm Noncommercial License 1.0.0
-(see LICENSE, or https://polyformproject.org/licenses/noncommercial/1.0.0). Commercial use
-needs a separate licence: contact Tim Welch, t.welch@auckland.ac.nz.
+The software in this repository is licensed under the MIT License (see LICENSE, or
+https://opensource.org/license/mit).
 
-The documents in docs/ are licensed under Creative Commons Attribution-NonCommercial 4.0
-International (CC BY-NC 4.0); see docs/LICENSE.md.
+The documents in docs/ are licensed under the Creative Commons Attribution 4.0 International
+licence (CC BY 4.0); see docs/LICENSE.md, or the legal code at
+https://creativecommons.org/licenses/by/4.0/legalcode.
 
-The Better Places Lab name and logo (web/brand/) are not covered by either licence and may not be
+The Better Places Lab name and logo (web/brand/) are not covered by these licences and may not be
 reused without permission.
 
-ALTO's own data, as served at https://alto.org.nz, is not covered by either licence. Its terms
-(free for non-commercial use with credit; ask first for commercial or consultancy use) are at
-https://alto.org.nz/terms.html
+ALTO's own data, as served at https://alto.org.nz, is licensed separately from the code, under
+CC BY 4.0. Its terms and how to credit ALTO are at https://alto.org.nz/terms.html
 
 Third-party material keeps its own licence. Every source, with its licence and a link to the original:
 https://alto.org.nz/credits.html

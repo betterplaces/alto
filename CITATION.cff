@@ -4,7 +4,9 @@ title: "ALTO: Aotearoa Long-term Tree Observatory"
 version: "v6.5 (2026-11-06 Auckland release), tool 0.2.19"
 date-released: 2026-12-06
 url: "https://alto.org.nz"
-license: PolyForm-Noncommercial-1.0.0
+license:
+  - MIT
+  - CC-BY-4.0
 repository-code: "https://github.com/squirmen/alto"
 abstract: >-
   A tree-by-tree map and database of Auckland's urban forest, combining council and Auckland
