@@ -347,6 +347,8 @@ assessment of an individual tree.
 
 ## Licence
 
+ALTO's commitments on openness are in [CHARTER.md](CHARTER.md).
+
 ALTO is open to read, run and build on, for any purpose, with credit.
 
 - **Code** is licensed under the [MIT License](LICENSE).
