@@ -1,6 +1,6 @@
 # ALTO charter
 
-Charter version 1.0, 19 December 2026
+Charter version 1.1, 19 December 2026
 
 ALTO, the Aotearoa Long-term Tree Observatory ([alto.org.nz](https://alto.org.nz)),
 is run by the Better Places Lab at Te Pare School of Architecture and Planning,
@@ -90,10 +90,11 @@ We add accepted corrections to ALTO's corrections ledger and apply them at the n
 
 - We deposit ALTO's data releases and code snapshots on [Zenodo](https://zenodo.org), each with its own DOI,
   so they can be cited and kept for the long term, independent of any one employer.
-  *(in progress: release 6.4 is deposited; later releases and code snapshots are not yet.)*
+  *(in progress: releases 6.4 and 6.5 are deposited; later releases and code snapshots are not yet.)*
 - Zenodo is the only home for ALTO's deposits, so no release has a second copy elsewhere with its own DOI.
-- Release 6.4 is deposited now. Its concept DOI, [10.5281/zenodo.23973243](https://doi.org/10.5281/zenodo.23973243),
-  leads to the latest version; to cite version 3, use [10.5281/zenodo.24885747](https://doi.org/10.5281/zenodo.24885747).
+- Releases 6.4 and 6.5 are deposited now. The concept DOI, [10.5281/zenodo.23973243](https://doi.org/10.5281/zenodo.23973243),
+  leads to the latest version. To cite release 6.5, use [10.5281/zenodo.25375627](https://doi.org/10.5281/zenodo.25375627);
+  to cite release 6.4 (version 3), use [10.5281/zenodo.24885747](https://doi.org/10.5281/zenodo.24885747).
 - If ALTO ends, its tree numbers and the record IDs from earlier releases will still lead to their records:
   each release's deposit holds the tables that link them, and we will leave a simple lookup page online.
   *(in progress: the release 6.4 deposit holds them for Auckland's metropolitan trees; newer numbers aren't
@@ -163,4 +164,5 @@ This charter is under CC BY 4.0.
 
 ## Changelog
 
+- **1.1**, 19 December 2026. Release 6.5 is deposited on Zenodo (section 6).
 - **1.0**, 19 December 2026. First version. Covers openness, Māori data and the long term, for Auckland, Wellington and Christchurch.
